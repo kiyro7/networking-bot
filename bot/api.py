@@ -11,6 +11,7 @@ users = db["users"]
 
 app = FastAPI()
 
+
 @app.get("/users")
 def get_users():
     all_users = list(users.find({}, {"_id": 0}))
