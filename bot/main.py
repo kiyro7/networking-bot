@@ -8,22 +8,13 @@ from pymongo import MongoClient
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+from db_service import save_user, get_all_tags, initialize_tags
 
-client = MongoClient(os.getenv("MONGO_URI"))
-db = client["mybot"]
-users = db["users"]
-tags_collection = db["tags_for_users"]
-
-# Этапы
-BIO, TAGS = range(2)
-
-# Сколько тегов на странице
-TAGS_PER_PAGE = 10
 
 # Команда /start
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Привет! Для регистрации используй команду /register")
+
 
 # Начало регистрации
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -36,6 +27,7 @@ async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Расскажи немного о себе (био):")
     return BIO
 
+
 # Сбор био
 async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["registration"]["bio"] = update.message.text
@@ -43,9 +35,10 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await send_tags_page(update, context, 0)
     return TAGS
 
+
 # Отображение кнопок с тегами
 async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, page: int):
-    all_tags = [tag["name"] for tag in tags_collection.find()]
+    all_tags = get_all_tags()
     total_pages = (len(all_tags) - 1) // TAGS_PER_PAGE + 1
     page = max(0, min(page, total_pages - 1))  # ограничить в пределах
     context.user_data["tag_page"] = page
@@ -73,6 +66,7 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
     else:
         await update.message.reply_text("Выбери интересы (теги):", reply_markup=reply_markup)
 
+
 # Обработка выбора тегов и навигации
 async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -87,11 +81,7 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
         registration_data = context.user_data["registration"]
         registration_data["tags"] = context.user_data.get("selected_tags", [])
 
-        users.update_one(
-            {"user_id": registration_data["user_id"]},
-            {"$set": registration_data},
-            upsert=True
-        )
+        save_user(registration_data)
         await query.edit_message_text("Регистрация завершена. Спасибо!")
         return ConversationHandler.END
     elif data.startswith("tag_"):
@@ -104,25 +94,45 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
         context.user_data["selected_tags"] = selected
         await send_tags_page(update, context, context.user_data["tag_page"])
 
+
 # Отмена
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Регистрация отменена.")
     return ConversationHandler.END
 
-# Настройка бота
-app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
-
-conv_handler = ConversationHandler(
-    entry_points=[CommandHandler("register", register)],
-    states={
-        BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
-        TAGS: [CallbackQueryHandler(handle_tag_selection)],
-    },
-    fallbacks=[CommandHandler("cancel", cancel)],
-)
-
-app.add_handler(CommandHandler("start", start))
-app.add_handler(conv_handler)
 
 if __name__ == "__main__":
+    load_dotenv()
+
+    client = MongoClient(os.getenv("MONGO_URI"))
+    db = client["mybot"]
+    users = db["users"]
+    tags_collection = db["tags_for_users"]
+
+    # Этапы
+    BIO, TAGS = range(2)
+
+    # Сколько тегов на странице
+    TAGS_PER_PAGE = 10
+
+    # Настройка бота
+    app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
+
+    conv_handler = ConversationHandler(
+        entry_points=[CommandHandler("register", register)],
+        states={
+            BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
+            TAGS: [CallbackQueryHandler(handle_tag_selection)],
+        },
+        fallbacks=[CommandHandler("cancel", cancel)],
+        per_message=True,
+    )
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(conv_handler)
+
+    default_tags = ["музыка", "спорт", "кино", "книги", "путешествия", "программирование",
+                    "еда", "технологии", "йога", "искусство", "игры", "авто"]
+    initialize_tags(default_tags)
+
     app.run_polling()

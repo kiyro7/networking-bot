@@ -15,7 +15,7 @@ services:
       - ./bot:/app
     env_file:
       - .env
-    command: sh -c "uvicorn api:app --host 0.0.0.0 --port 8000 & python runner.py"
+    command: sh -c "uvicorn api:app --host 0.0.0.0 --port 8000 --reload & python runner.py"
     depends_on:
       - mongo
     ports:

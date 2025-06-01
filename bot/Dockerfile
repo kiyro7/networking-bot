@@ -7,4 +7,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port 8000 & python runner.py"]
+CMD ["sh", "-c", "uvicorn api:app --host 0.0.0.0 --port 8000 --reload & python runner.py"]
