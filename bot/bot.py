@@ -24,18 +24,18 @@ telegram_app = None
 NAME, AGE, OCCUPATION, TAGS, GOAL, BIO = range(6)
 TAGS_PER_PAGE = 10
 
+START_MESSAGE = "Привет! Для регистрации используй команду /register\n"
+"В твоей анкете будут следующие пункты:\n"
+"- имя/никнейм\n"
+"- возраст (можно пропустить)\n"
+"- занятость (можно пропустить)\n"
+"- цель, зачем ты сюда вообще пришёл :)\n"
+"- о себе (что угодно, ссылки даже например)"
+
 
 # Команды Telegram-бота
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "Привет! Для регистрации используй команду /register\n"
-        "В твоей анкете будут следующие пункты:\n"
-        "- имя/никнейм\n"
-        "- возраст (можно пропустить)\n"
-        "- занятость (можно пропустить)\n"
-        "- цель, зачем ты сюда вообще пришёл :)\n"
-        "- о себе (что угодно, ссылки даже например)"
-    )
+    await update.message.reply_text(START_MESSAGE)
 
 
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -75,7 +75,6 @@ async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Если не хочешь указывать — напиши /skip"
     )
     return OCCUPATION
-
 
 
 async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):

@@ -2,6 +2,15 @@ from pymongo import MongoClient
 import os
 from dotenv import load_dotenv
 
+load_dotenv()
+
+# Инициализация клиента и коллекций
+client = MongoClient(os.getenv("MONGO_URI"))
+db = client["mybot"]
+
+users_collection = db["users"]
+tags_collection = db["tags_for_users"]
+
 
 # Добавить или обновить пользователя
 def save_user(data: dict):
@@ -49,14 +58,3 @@ def reset_database():
         "еда", "технологии", "йога", "искусство", "игры", "авто"
     ]
     initialize_tags(default_tags)
-
-
-if __name__ == "__main__":
-    load_dotenv()
-
-    # Инициализация клиента и коллекций
-    client = MongoClient(os.getenv("MONGO_URI"))
-    db = client["mybot"]
-
-    users_collection = db["users"]
-    tags_collection = db["tags_for_users"]
