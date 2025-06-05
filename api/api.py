@@ -21,5 +21,7 @@ def get_users():
 
 @app.get("/tags")
 def get_users():
-    all_users = list(tags.find({}, {"_id": 0}))
-    return {"tags": all_users}
+    all_tags = tags.find_one({}, {"_id": 0})
+    if all_tags is None:
+        return {"tags": ["No tags"]}
+    return all_tags
