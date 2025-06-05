@@ -9,18 +9,11 @@ from telegram.ext import (
     MessageHandler, CallbackQueryHandler,
     filters, ConversationHandler
 )
-from pymongo import MongoClient
 
-from db_service import save_user, get_all_tags, reset_database
+from db_services.db_service import save_user, get_all_tags, reset_database
 
 # Загрузка переменных окружения
 load_dotenv()
-
-# Подключение к MongoDB
-client = MongoClient(os.getenv("MONGO_URI"))
-db = client["mybot"]
-users = db["users"]
-tags_collection = db["tags_for_users"]
 
 # FastAPI-приложение
 app = FastAPI()

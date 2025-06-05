@@ -1,27 +1,20 @@
-from fastapi import FastAPI
-from pymongo import MongoClient
 import os
 from dotenv import load_dotenv
+from fastapi import FastAPI
+from pymongo import MongoClient
 
-load_dotenv()
-
-client = MongoClient(os.getenv("MONGO_URI"))
-db = client["mybot"]
-users = db["users"]
-tags = db["tags_for_users"]
+from db_services.db_service import get_all_tags, get_all_users
 
 app = FastAPI()
 
 
 @app.get("/users")
 def get_users():
-    all_users = list(users.find({}, {"_id": 0}))
+    all_users = get_all_users()
     return all_users
 
 
 @app.get("/tags")
 def get_users():
-    all_tags = tags.find_one({}, {"_id": 0})
-    if all_tags is None:
-        return {"tags": ["No tags"]}
-    return all_tags
+    tags = get_all_tags()
+    return {"tags": tags}
