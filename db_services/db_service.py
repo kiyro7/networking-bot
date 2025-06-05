@@ -58,3 +58,9 @@ def reset_database():
         "еда", "технологии", "йога", "искусство", "игры", "авто"
     ]
     initialize_tags(default_tags)
+
+
+# Получить пользователя по user_id
+def get_user_by_id(user_id: int) -> dict | None:
+    user = users_collection.find_one({"user_id": user_id}, {"_id": 0})
+    return user
