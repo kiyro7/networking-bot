@@ -28,13 +28,21 @@ app = FastAPI()
 telegram_app = None
 
 # Этапы регистрации
-BIO, TAGS = range(2)
+NAME, AGE, OCCUPATION, TAGS, GOAL, BIO = range(6)
 TAGS_PER_PAGE = 10
 
 
 # Команды Telegram-бота
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Привет! Для регистрации используй команду /register")
+    await update.message.reply_text(
+        "Привет! Для регистрации используй команду /register\n"
+        "В твоей анкете будут следующие пункты:\n"
+        "- имя/никнейм\n"
+        "- возраст (можно пропустить)\n"
+        "- занятость (можно пропустить)\n"
+        "- цель, зачем ты сюда вообще пришёл :)\n"
+        "- о себе (что угодно, ссылки даже например)"
+    )
 
 
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -44,12 +52,48 @@ async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "username": user.username or None
     }
     context.user_data["selected_tags"] = []
-    await update.message.reply_text("Расскажи немного о себе (био):")
-    return BIO
+    await update.message.reply_text("Как к тебе обращаться?")
+    return NAME
 
 
-async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data["registration"]["bio"] = update.message.text
+async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["registration"]["name"] = update.message.text
+    await update.message.reply_text("Сколько тебе лет? (можешь не отвечать и нажать /skip)")
+    return AGE
+
+
+async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text
+    if text.isdigit():
+        context.user_data["registration"]["age"] = int(text)
+    else:
+        context.user_data["registration"]["age"] = None
+    await update.message.reply_text(
+        "Где ты учишься/работаешь? (университет (факультет, направление), работа и т.д.)\n"
+        "Если не хочешь указывать — напиши /skip"
+    )
+    return OCCUPATION
+
+
+async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["registration"]["age"] = None
+    await update.message.reply_text(
+        "Где ты учишься/работаешь? (университет (факультет, направление), работа и т.д.)\n"
+        "Если не хочешь указывать — напиши /skip"
+    )
+    return OCCUPATION
+
+
+
+async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["registration"]["occupation"] = None
+    context.user_data["tag_page"] = 0
+    await send_tags_page(update, context, 0)
+    return TAGS
+
+
+async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["registration"]["occupation"] = update.message.text
     context.user_data["tag_page"] = 0
     await send_tags_page(update, context, 0)
     return TAGS
@@ -104,8 +148,8 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
         registration_data = context.user_data["registration"]
         registration_data["tags"] = context.user_data.get("selected_tags", [])
         save_user(registration_data)
-        await query.edit_message_text("Регистрация завершена. Спасибо!")
-        return ConversationHandler.END
+        await query.edit_message_text("Зачем ты регистрируешься? Что ты ищешь?")
+        return GOAL
     elif data.startswith("tag_"):
         tag = data[4:]
         selected = context.user_data.get("selected_tags", [])
@@ -115,6 +159,21 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
             selected.append(tag)
         context.user_data["selected_tags"] = selected
         await send_tags_page(update, context, context.user_data["tag_page"])
+
+
+async def goal_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["registration"]["goal"] = update.message.text
+    await update.message.reply_text("Расскажи немного о себе (био):")
+    return BIO
+
+
+async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data["registration"]["bio"] = update.message.text
+    registration_data = context.user_data["registration"]
+    registration_data["tags"] = context.user_data.get("selected_tags", [])
+    save_user(registration_data)
+    await update.message.reply_text("Регистрация завершена. Спасибо!")
+    return ConversationHandler.END
 
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -133,8 +192,18 @@ async def start_bot():
     conv_handler = ConversationHandler(
         entry_points=[CommandHandler("register", register)],
         states={
-            BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
+            NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
+            AGE: [
+                MessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
+                CommandHandler("skip", skip_age)
+            ],
+            OCCUPATION: [
+                MessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
+                CommandHandler("skip", skip_occupation)
+            ],
             TAGS: [CallbackQueryHandler(handle_tag_selection)],
+            GOAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
+            BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
         },
         fallbacks=[CommandHandler("cancel", cancel)],
         per_user=True,
