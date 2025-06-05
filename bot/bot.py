@@ -1,7 +1,6 @@
 import os
 import asyncio
 from dotenv import load_dotenv
-from fastapi import FastAPI
 
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
@@ -11,12 +10,10 @@ from telegram.ext import (
 )
 
 from db_services.db_service import save_user, get_all_tags, reset_database
+from bot.messages import *
 
 # Загрузка переменных окружения
 load_dotenv()
-
-# FastAPI-приложение
-app = FastAPI()
 
 telegram_app = None
 
@@ -27,15 +24,7 @@ TAGS_PER_PAGE = 10
 
 # Команды Telegram-бота
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "Привет! Для регистрации используй команду /register\n"
-        "В твоей анкете будут следующие пункты:\n"
-        "- имя/никнейм\n"
-        "- возраст (можно пропустить)\n"
-        "- занятость (можно пропустить)\n"
-        "- цель, зачем ты сюда вообще пришёл :)\n"
-        "- о себе (что угодно, ссылки даже например)"
-    )
+    await update.message.reply_text(START_MESSAGE)
 
 
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -45,37 +34,36 @@ async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "username": user.username or None
     }
     context.user_data["selected_tags"] = []
-    await update.message.reply_text("Как к тебе обращаться?")
+    await update.message.reply_text(USERNAME_MESSAGE)
     return NAME
 
 
 async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["registration"]["name"] = update.message.text
-    await update.message.reply_text("Сколько тебе лет? (можешь не отвечать и нажать /skip)")
+    await update.message.reply_text(AGE_MESSAGE)
     return AGE
 
 
 async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     if text.isdigit():
-        context.user_data["registration"]["age"] = int(text)
+        if int(text) in range(1, 101):
+            context.user_data["registration"]["age"] = int(text)
+            await update.message.reply_text(OCCUPATION_MESSAGE)
+            return OCCUPATION
+        else:
+            await update.message.reply_text(AGE_NOT_IN_RANGE_MESSAGE)
+            return AGE
     else:
-        context.user_data["registration"]["age"] = None
-    await update.message.reply_text(
-        "Где ты учишься/работаешь? (университет (факультет, направление), работа и т.д.)\n"
-        "Если не хочешь указывать — напиши /skip"
-    )
-    return OCCUPATION
+        await update.message.reply_text(AGE_NOT_INT_MESSAGE)
+        return AGE
+
 
 
 async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["registration"]["age"] = None
-    await update.message.reply_text(
-        "Где ты учишься/работаешь? (университет (факультет, направление), работа и т.д.)\n"
-        "Если не хочешь указывать — напиши /skip"
-    )
+    await update.message.reply_text(OCCUPATION_MESSAGE)
     return OCCUPATION
-
 
 
 async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -123,9 +111,9 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
     reply_markup = InlineKeyboardMarkup(keyboard)
 
     if update.callback_query:
-        await update.callback_query.edit_message_text("Выбери интересы (теги):", reply_markup=reply_markup)
+        await update.callback_query.edit_message_text(TAGS_MESSAGE, reply_markup=reply_markup)
     else:
-        await update.message.reply_text("Выбери интересы (теги):", reply_markup=reply_markup)
+        await update.message.reply_text(TAGS_MESSAGE, reply_markup=reply_markup)
 
 
 async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -141,7 +129,7 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
         registration_data = context.user_data["registration"]
         registration_data["tags"] = context.user_data.get("selected_tags", [])
         save_user(registration_data)
-        await query.edit_message_text("Зачем ты регистрируешься? Что ты ищешь?")
+        await query.edit_message_text(GOAL_MESSAGE)
         return GOAL
     elif data.startswith("tag_"):
         tag = data[4:]
@@ -156,7 +144,7 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
 
 async def goal_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["registration"]["goal"] = update.message.text
-    await update.message.reply_text("Расскажи немного о себе (био):")
+    await update.message.reply_text(BIO_MESSAGE)
     return BIO
 
 
@@ -165,57 +153,10 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     registration_data = context.user_data["registration"]
     registration_data["tags"] = context.user_data.get("selected_tags", [])
     save_user(registration_data)
-    await update.message.reply_text("Регистрация завершена. Спасибо!")
+    await update.message.reply_text(REGISTRATION_END_MESSAGE)
     return ConversationHandler.END
 
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Регистрация отменена.")
+    await update.message.reply_text(REGISTRATION_CANCELED_MESSAGE)
     return ConversationHandler.END
-
-
-# Запуск Telegram-бота при старте FastAPI
-@app.on_event("startup")
-async def start_bot():
-    if os.getenv("RUN_MAIN") != "true":
-        return
-    global telegram_app
-    telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
-
-    conv_handler = ConversationHandler(
-        entry_points=[CommandHandler("register", register)],
-        states={
-            NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
-            AGE: [
-                MessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
-                CommandHandler("skip", skip_age)
-            ],
-            OCCUPATION: [
-                MessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
-                CommandHandler("skip", skip_occupation)
-            ],
-            TAGS: [CallbackQueryHandler(handle_tag_selection)],
-            GOAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
-            BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
-        },
-        fallbacks=[CommandHandler("cancel", cancel)],
-        per_user=True,
-    )
-
-    telegram_app.add_handler(CommandHandler("start", start))
-    telegram_app.add_handler(conv_handler)
-
-    reset_database()
-
-    # запуск в фоне
-    await telegram_app.initialize()
-    await telegram_app.start()
-    await telegram_app.updater.start_polling()
-
-
-@app.on_event("shutdown")
-async def shutdown_bot():
-    global telegram_app
-    await telegram_app.updater.stop()
-    await telegram_app.stop()
-    await telegram_app.shutdown()
