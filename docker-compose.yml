@@ -1,26 +1,39 @@
 services:
-  mongo:
-    image: mongo:6.0
-    container_name: mongo
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongo_data:/data/db
-
   bot:
     build:
-      context: ./bot
-    container_name: telegram_bot
+      context: .
+      dockerfile: Dockerfile.bot
     volumes:
       - ./bot:/app
     env_file:
       - .env
-    command: sh -c "uvicorn api:app --host 0.0.0.0 --port 8000 --reload & python runner.py"
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "7000", "--reload"]
+    depends_on:
+      - mongo
+    ports:
+      - "7000:7000"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    volumes:
+      - ./api:/app
+    env_file:
+      - .env
+    command: ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     depends_on:
       - mongo
     ports:
       - "8000:8000"
-    restart: unless-stopped
+
+  mongo:
+    image: mongo:7.0
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
 
 volumes:
-  mongo_data:
+  mongo-data:

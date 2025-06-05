@@ -1,3 +1,8 @@
+import os
+import asyncio
+from dotenv import load_dotenv
+from fastapi import FastAPI
+
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     ApplicationBuilder, CommandHandler, ContextTypes,
@@ -5,18 +10,33 @@ from telegram.ext import (
     filters, ConversationHandler
 )
 from pymongo import MongoClient
-import os
-from dotenv import load_dotenv
 
-from db_service import save_user, get_all_tags, initialize_tags
+from db_service import save_user, get_all_tags, reset_database
+
+# Загрузка переменных окружения
+load_dotenv()
+
+# Подключение к MongoDB
+client = MongoClient(os.getenv("MONGO_URI"))
+db = client["mybot"]
+users = db["users"]
+tags_collection = db["tags_for_users"]
+
+# FastAPI-приложение
+app = FastAPI()
+
+telegram_app = None
+
+# Этапы регистрации
+BIO, TAGS = range(2)
+TAGS_PER_PAGE = 10
 
 
-# Команда /start
+# Команды Telegram-бота
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Привет! Для регистрации используй команду /register")
 
 
-# Начало регистрации
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     context.user_data["registration"] = {
@@ -28,7 +48,6 @@ async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
     return BIO
 
 
-# Сбор био
 async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["registration"]["bio"] = update.message.text
     context.user_data["tag_page"] = 0
@@ -36,16 +55,15 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     return TAGS
 
 
-# Отображение кнопок с тегами
 async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, page: int):
     all_tags = get_all_tags()
     total_pages = (len(all_tags) - 1) // TAGS_PER_PAGE + 1
-    page = max(0, min(page, total_pages - 1))  # ограничить в пределах
+    page = max(0, min(page, total_pages - 1))
     context.user_data["tag_page"] = page
 
-    start = page * TAGS_PER_PAGE
-    end = start + TAGS_PER_PAGE
-    tags_on_page = all_tags[start:end]
+    start_idx = page * TAGS_PER_PAGE
+    end_idx = start_idx + TAGS_PER_PAGE
+    tags_on_page = all_tags[start_idx:end_idx]
 
     keyboard = [[InlineKeyboardButton(tag, callback_data=f"tag_{tag}")] for tag in tags_on_page]
 
@@ -58,7 +76,6 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
         keyboard.append(nav_buttons)
 
     keyboard.append([InlineKeyboardButton("✅ Завершить выбор", callback_data="done")])
-
     reply_markup = InlineKeyboardMarkup(keyboard)
 
     if update.callback_query:
@@ -67,7 +84,6 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
         await update.message.reply_text("Выбери интересы (теги):", reply_markup=reply_markup)
 
 
-# Обработка выбора тегов и навигации
 async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
@@ -80,7 +96,6 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
     elif data == "done":
         registration_data = context.user_data["registration"]
         registration_data["tags"] = context.user_data.get("selected_tags", [])
-
         save_user(registration_data)
         await query.edit_message_text("Регистрация завершена. Спасибо!")
         return ConversationHandler.END
@@ -95,28 +110,16 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
         await send_tags_page(update, context, context.user_data["tag_page"])
 
 
-# Отмена
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Регистрация отменена.")
     return ConversationHandler.END
 
 
-if __name__ == "__main__":
-    load_dotenv()
-
-    client = MongoClient(os.getenv("MONGO_URI"))
-    db = client["mybot"]
-    users = db["users"]
-    tags_collection = db["tags_for_users"]
-
-    # Этапы
-    BIO, TAGS = range(2)
-
-    # Сколько тегов на странице
-    TAGS_PER_PAGE = 10
-
-    # Настройка бота
-    app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
+# Запуск Telegram-бота при старте FastAPI
+@app.on_event("startup")
+async def start_bot():
+    global telegram_app
+    telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
     conv_handler = ConversationHandler(
         entry_points=[CommandHandler("register", register)],
@@ -128,11 +131,20 @@ if __name__ == "__main__":
         per_message=True,
     )
 
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(conv_handler)
+    telegram_app.add_handler(CommandHandler("start", start))
+    telegram_app.add_handler(conv_handler)
 
-    default_tags = ["музыка", "спорт", "кино", "книги", "путешествия", "программирование",
-                    "еда", "технологии", "йога", "искусство", "игры", "авто"]
-    initialize_tags(default_tags)
+    reset_database()
 
-    app.run_polling()
+    # запуск в фоне
+    await telegram_app.initialize()
+    await telegram_app.start()
+    await telegram_app.updater.start_polling()
+
+
+@app.on_event("shutdown")
+async def shutdown_bot():
+    global telegram_app
+    await telegram_app.updater.stop()
+    await telegram_app.stop()
+    await telegram_app.shutdown()
