@@ -57,6 +57,7 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, page: int):
     all_tags = get_all_tags()
+    selected_tags = context.user_data.get("selected_tags", [])
     total_pages = (len(all_tags) - 1) // TAGS_PER_PAGE + 1
     page = max(0, min(page, total_pages - 1))
     context.user_data["tag_page"] = page
@@ -65,7 +66,13 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
     end_idx = start_idx + TAGS_PER_PAGE
     tags_on_page = all_tags[start_idx:end_idx]
 
-    keyboard = [[InlineKeyboardButton(tag, callback_data=f"tag_{tag}")] for tag in tags_on_page]
+    keyboard = []
+    for tag in tags_on_page:
+        if tag in selected_tags:
+            button_text = f"✅ {tag}"
+        else:
+            button_text = tag
+        keyboard.append([InlineKeyboardButton(button_text, callback_data=f"tag_{tag}")])
 
     nav_buttons = []
     if page > 0:
