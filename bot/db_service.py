@@ -29,7 +29,24 @@ def get_all_tags() -> list[str]:
 # Инициализация тегов, если коллекция пуста
 def initialize_tags(default_tags: list[str]):
     if tags_collection.count_documents({}) == 0:
-        tags_collection.insert_many([{"name": tag} for tag in default_tags])
-        print(f"Добавлено {len(default_tags)} тегов в базу.")
+        tags_collection.insert_one({"tags": default_tags})
+        print(f"Добавлен 1 документ с {len(default_tags)} тегами.")
     else:
         print("Коллекция тегов уже содержит данные.")
+
+
+def reset_database():
+    # Очистка коллекции тегов
+    tags_result = tags_collection.delete_many({})
+    print(f"Удалено {tags_result.deleted_count} тегов.")
+
+    # Очистка коллекции пользователей
+    users_result = users_collection.delete_many({})
+    print(f"Удалено {users_result.deleted_count} пользователей.")
+
+    # Переинициализация тегов
+    default_tags = [
+        "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
+        "еда", "технологии", "йога", "искусство", "игры", "авто"
+    ]
+    initialize_tags(default_tags)
