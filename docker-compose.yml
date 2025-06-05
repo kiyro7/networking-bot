@@ -2,28 +2,14 @@ services:
   bot:
     build:
       context: .
-      dockerfile: Dockerfile.bot
+      dockerfile: Dockerfile
     volumes:
       - ./:/app
     env_file:
       - .env
     environment:
       - RUN_MAIN=true
-    command: ["python", "-m", "uvicorn", "bot.main:app", "--host", "0.0.0.0", "--port", "7000", "--reload"]
-    depends_on:
-      - mongo
-    ports:
-      - "7000:7000"
-
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile.api
-    volumes:
-      - ./:/app
-    env_file:
-      - .env
-    command: ["python", "-m", "uvicorn", "api.api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    command: ["python", "-m", "uvicorn", "bot.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
     depends_on:
       - mongo
     ports:

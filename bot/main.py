@@ -1,10 +1,26 @@
+import os
+from dotenv import load_dotenv
 from fastapi import FastAPI
+from pymongo import MongoClient
 
+from db_services.db_service import get_all_tags, get_all_users, initialize_tags
 from bot.bot import *
 
 # FastAPI-приложение
 app = FastAPI()
-reset_database()
+
+
+@app.get("/users")
+def get_users():
+    all_users = get_all_users()
+    return all_users
+
+
+@app.get("/tags")
+def get_users():
+    tags = get_all_tags()
+    return {"tags": tags}
+
 
 
 # Запуск Telegram-бота при старте FastAPI
@@ -40,6 +56,12 @@ async def start_bot():
     telegram_app.add_handler(CommandHandler("profile", profile))
     telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
+    # Переинициализация тегов
+    default_tags = [
+        "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
+        "еда", "технологии", "йога", "искусство", "игры", "авто"
+    ]
+    initialize_tags(default_tags)
 
     # запуск в фоне
     await telegram_app.initialize()

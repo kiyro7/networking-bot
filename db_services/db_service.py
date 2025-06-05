@@ -52,13 +52,6 @@ def reset_database():
     users_result = users_collection.delete_many({})
     print(f"Удалено {users_result.deleted_count} пользователей.")
 
-    # Переинициализация тегов
-    default_tags = [
-        "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
-        "еда", "технологии", "йога", "искусство", "игры", "авто"
-    ]
-    initialize_tags(default_tags)
-
 
 # Получить пользователя по user_id
 def get_user_by_id(user_id: int) -> dict | None:
