@@ -118,6 +118,8 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # Запуск Telegram-бота при старте FastAPI
 @app.on_event("startup")
 async def start_bot():
+    if os.getenv("RUN_MAIN") != "true":
+        return
     global telegram_app
     telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
@@ -128,7 +130,7 @@ async def start_bot():
             TAGS: [CallbackQueryHandler(handle_tag_selection)],
         },
         fallbacks=[CommandHandler("cancel", cancel)],
-        per_message=True,
+        per_user=True,
     )
 
     telegram_app.add_handler(CommandHandler("start", start))

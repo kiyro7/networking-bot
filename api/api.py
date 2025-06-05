@@ -15,8 +15,8 @@ app = FastAPI()
 
 @app.get("/users")
 def get_users():
-    all_users = list(users.find({}))
-    return {"users": all_users}
+    all_users = list(users.find({}, {"_id": 0}))
+    return all_users
 
 
 @app.get("/tags")

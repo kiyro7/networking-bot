@@ -23,7 +23,7 @@ def save_user(data: dict):
 
 # Получить все теги (списком строк)
 def get_all_tags() -> list[str]:
-    all_tags = tags.find_one({}, {"_id": 0})
+    all_tags = tags_collection.find_one({}, {"_id": 0})
     if all_tags is None:
         return ["No tags"]
     return all_tags["tags"]
