@@ -2,14 +2,14 @@ import os
 import asyncio
 from dotenv import load_dotenv
 
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
 from telegram.ext import (
     ApplicationBuilder, CommandHandler, ContextTypes,
     MessageHandler, CallbackQueryHandler,
     filters, ConversationHandler
 )
 
-from db_services.db_service import save_user, get_all_tags, reset_database
+from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id
 from bot.messages import *
 
 # Загрузка переменных окружения
@@ -20,6 +20,18 @@ telegram_app = None
 # Этапы регистрации
 NAME, AGE, OCCUPATION, TAGS, GOAL, BIO = range(6)
 TAGS_PER_PAGE = 10
+
+
+def get_user_profile_text(user_data):
+    parts = [
+        f"👤 Имя: {user_data.get('name', '—')}",
+        f"🎂 Возраст: {user_data.get('age') if user_data.get('age') else '—'}",
+        f"💼 Занятость: {user_data.get('occupation') or '—'}",
+        f"🏷 Теги: {', '.join(user_data.get('tags', [])) or '—'}",
+        f"🎯 Цель: {user_data.get('goal', '—')}",
+        f"📝 Био: {user_data.get('bio', '—')}",
+    ]
+    return "\n".join(parts)
 
 
 # Команды Telegram-бота
@@ -153,10 +165,56 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     registration_data = context.user_data["registration"]
     registration_data["tags"] = context.user_data.get("selected_tags", [])
     save_user(registration_data)
+
+    profile_text = get_user_profile_text(registration_data)
+
     await update.message.reply_text(REGISTRATION_END_MESSAGE)
+    await update.message.reply_text(f"📋 Твоя анкета:\n\n{profile_text}\nПосмотреть профиль: \profile")
+
     return ConversationHandler.END
+
 
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(REGISTRATION_CANCELED_MESSAGE)
     return ConversationHandler.END
+
+
+async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    user_data = get_user_by_id(user_id)
+
+    if not user_data:
+        await update.message.reply_text("Ты ещё не заполнил анкету. Напиши /register.")
+        return
+
+    reply_markup = ReplyKeyboardMarkup(
+        [
+            [KeyboardButton("Моя анкета")],
+            [KeyboardButton("Заполнить анкету заново")]
+        ],
+        resize_keyboard=True
+    )
+
+    await update.message.reply_text("📄 Профиль", reply_markup=reply_markup)
+
+
+async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text
+    user_id = update.effective_user.id
+
+    if text == "Моя анкета":
+        user_data = get_user_by_id(user_id)
+        if user_data:
+            profile_text = get_user_profile_text(user_data)
+            markup = ReplyKeyboardMarkup(
+                [[KeyboardButton("Назад")]],
+                resize_keyboard=True
+            )
+            await update.message.reply_text(profile_text, reply_markup=markup)
+
+    elif text == "Назад":
+        await profile(update, context)
+
+    elif text == "Заполнить анкету заново":
+        return await register(update, context)

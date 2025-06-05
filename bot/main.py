@@ -4,6 +4,7 @@ from bot.bot import *
 
 # FastAPI-приложение
 app = FastAPI()
+reset_database()
 
 
 # Запуск Telegram-бота при старте FastAPI
@@ -36,8 +37,9 @@ async def start_bot():
 
     telegram_app.add_handler(CommandHandler("start", start))
     telegram_app.add_handler(conv_handler)
+    telegram_app.add_handler(CommandHandler("profile", profile))
+    telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
-    reset_database()
 
     # запуск в фоне
     await telegram_app.initialize()
