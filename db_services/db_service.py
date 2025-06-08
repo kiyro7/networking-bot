@@ -57,3 +57,40 @@ def reset_database():
 def get_user_by_id(user_id: int) -> dict | None:
     user = users_collection.find_one({"user_id": user_id}, {"_id": 0})
     return user
+
+
+# Обновление looking_for_match статуса
+def update_looking_status(user_id: int, status: bool):
+    users_collection.update_one(
+        {"user_id": user_id},
+        {"$set": {"looking_for_match": status}}
+    )
+
+
+# Поиск лучшего совпадения среди тех, кто ищет
+def find_best_match(current_user: dict) -> dict | None:
+    all_candidates = list(users_collection.find({
+        "looking_for_match": True,
+        "user_id": {"$ne": current_user["user_id"]}  # исключаем себя
+    }, {"_id": 0}))
+
+    if not all_candidates:
+        return None
+
+    current_tags = set(current_user.get("tags", []))
+
+    best_match = None
+    max_common = -1
+
+    for candidate in all_candidates:
+        candidate_tags = set(candidate.get("tags", []))
+        common_tags = current_tags & candidate_tags
+        if len(common_tags) > max_common:
+            max_common = len(common_tags)
+            best_match = candidate
+
+    return best_match
+
+
+def get_all_looking_users() -> list:
+    return list(users_collection.find({"looking_for_match": True}, {"_id": 0}))

@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from pymongo import MongoClient
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from db_services.db_service import get_all_tags, get_all_users, initialize_tags
 from bot.bot import *
@@ -68,6 +69,8 @@ async def start_bot():
     ]
     initialize_tags(default_tags)
 
+    setup_scheduler(telegram_app)
+
     # запуск в фоне
     await telegram_app.initialize()
     await telegram_app.start()
@@ -80,3 +83,9 @@ async def shutdown_bot():
     await telegram_app.updater.stop()
     await telegram_app.stop()
     await telegram_app.shutdown()
+
+
+def setup_scheduler(application):
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(match_waiting_users, "interval", seconds=10, args=[application.bot])
+    scheduler.start()
