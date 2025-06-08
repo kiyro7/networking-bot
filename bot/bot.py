@@ -1,15 +1,15 @@
 import os
 import asyncio
 from dotenv import load_dotenv
-
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, Bot
+from telegram.error import TelegramError
 from telegram.ext import (
     ApplicationBuilder, CommandHandler, ContextTypes,
     MessageHandler, CallbackQueryHandler,
     filters, ConversationHandler
 )
 
-from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id, update_looking_status, find_best_match
+from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id, update_looking_status, find_best_match, get_all_looking_users
 from bot.messages import *
 from bot.buttons import *
 
@@ -336,3 +336,28 @@ async def find_companion(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     else:
         await update.message.reply_text("Пока что собеседник не найден, подожди немного ⏳")
+
+
+# Фоновая проверка каждые 10 секунд
+async def match_waiting_users(bot: Bot):
+    waiting_users = get_all_looking_users()
+
+    already_paired = set()
+
+    for user in waiting_users:
+        if user["user_id"] in already_paired:
+            continue
+
+        match = find_best_match(user)
+        if match:
+            update_looking_status(user["user_id"], False)
+            update_looking_status(match["user_id"], False)
+
+            already_paired.add(user["user_id"])
+            already_paired.add(match["user_id"])
+
+            try:
+                await bot.send_message(user["user_id"], f"✅ Найден собеседник: @{match['username']}")
+                await bot.send_message(match["user_id"], f"✅ Найден собеседник: @{user['username']}")
+            except TelegramError as e:
+                print(f"Ошибка отправки: {e}")

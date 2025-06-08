@@ -90,3 +90,7 @@ def find_best_match(current_user: dict) -> dict | None:
             best_match = candidate
 
     return best_match
+
+
+def get_all_looking_users() -> list:
+    return list(users_collection.find({"looking_for_match": True}, {"_id": 0}))
