@@ -55,6 +55,8 @@ def get_registration_keyboard(extra_buttons: list[str] = None) -> ReplyKeyboardM
 
 
 async def handle_special_buttons(update, context):
+    if not update or not update.message:
+        return None
     text = update.message.text
     if text == BTN_CANCEL:
         return await cancel(update, context)

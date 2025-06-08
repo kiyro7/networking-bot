@@ -1,5 +1,3 @@
-# bot/buttons.py
-
 # Основные кнопки
 BTN_START = "Старт"
 BTN_REGISTER = "Зарегистрироваться"
