@@ -9,7 +9,7 @@ from telegram.ext import (
     filters, ConversationHandler
 )
 
-from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id
+from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id, update_looking_status, find_best_match
 from bot.messages import *
 from bot.buttons import *
 
@@ -43,6 +43,7 @@ def get_main_keyboard(user_registered: bool) -> ReplyKeyboardMarkup:
     else:
         buttons.append([KeyboardButton(BTN_PROFILE)])
         buttons.append([KeyboardButton(BTN_MY_FORM), KeyboardButton(BTN_REDO_FORM)])
+        buttons.append([KeyboardButton(BTN_FIND_COMPANION)])
     return ReplyKeyboardMarkup(buttons, resize_keyboard=True)
 
 
@@ -297,3 +298,41 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
             return await skip_age(update, context)
         elif current_state == OCCUPATION:
             return await skip_occupation(update, context)
+    elif text == BTN_FIND_COMPANION:
+        return await find_companion(update, context)
+
+
+async def find_companion(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    user_data = get_user_by_id(user_id)
+
+    if not user_data:
+        await update.message.reply_text("Ты ещё не зарегистрирован.")
+        return
+
+    # Обновим флаг, что пользователь ищет собеседника
+    update_looking_status(user_id, True)
+
+    # Поиск лучшего совпадения
+    match = find_best_match(user_data)
+
+    if match:
+        # Найден — сбрасываем флаги обоим
+        update_looking_status(user_id, False)
+        update_looking_status(match["user_id"], False)
+
+        # Отправляем обоим сообщение
+        await update.message.reply_text(
+            f"✅ Найден собеседник: @{match['username']}"
+        )
+
+        try:
+            await context.bot.send_message(
+                chat_id=match["user_id"],
+                text=f"✅ Найден собеседник: @{user_data['username']}"
+            )
+        except Exception as e:
+            print("Ошибка при отправке второму пользователю:", e)
+
+    else:
+        await update.message.reply_text("Пока что собеседник не найден, подожди немного ⏳")
