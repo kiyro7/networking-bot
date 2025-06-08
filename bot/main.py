@@ -5,6 +5,7 @@ from pymongo import MongoClient
 
 from db_services.db_service import get_all_tags, get_all_users, initialize_tags
 from bot.bot import *
+from bot.buttons import *
 
 # FastAPI-приложение
 app = FastAPI()
@@ -22,7 +23,6 @@ def get_users():
     return {"tags": tags}
 
 
-
 # Запуск Telegram-бота при старте FastAPI
 @app.on_event("startup")
 async def start_bot():
@@ -32,27 +32,32 @@ async def start_bot():
     telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
     conv_handler = ConversationHandler(
-        entry_points=[CommandHandler("register", register)],
+        entry_points=[
+                CommandHandler("register", register),
+                MessageHandler(filters.Regex("^Заполнить анкету заново$"), register)
+            ],
         states={
             NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
             AGE: [
                 MessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
-                CommandHandler("skip", skip_age)
+                CommandHandler("skip", skip_age),
             ],
             OCCUPATION: [
                 MessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
-                CommandHandler("skip", skip_occupation)
+                CommandHandler("skip", skip_occupation),
             ],
             TAGS: [CallbackQueryHandler(handle_tag_selection)],
             GOAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
             BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
         },
-        fallbacks=[CommandHandler("cancel", cancel)],
-        per_user=True,
+        fallbacks=[
+            CommandHandler("cancel", cancel),
+            CommandHandler("start", start)
+        ]
     )
 
-    telegram_app.add_handler(CommandHandler("start", start))
     telegram_app.add_handler(conv_handler)
+    telegram_app.add_handler(CommandHandler("start", start))
     telegram_app.add_handler(CommandHandler("profile", profile))
     telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
