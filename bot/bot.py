@@ -127,9 +127,6 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    result = await handle_special_buttons(update, context)
-    if result is not None:
-        return result
     context.user_data["registration"]["age"] = None
     await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard(["Пропустить"]))
     context.user_data["current_state"] = OCCUPATION
@@ -137,13 +134,10 @@ async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    result = await handle_special_buttons(update, context)
-    if result is not None:
-        return result
     context.user_data["registration"]["occupation"] = None
     context.user_data["tag_page"] = 0
-    await send_tags_page(update, context, 0)
     context.user_data["current_state"] = TAGS
+    await send_tags_page(update, context, 0)
     return TAGS
 
 
@@ -153,8 +147,8 @@ async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE
         return result
     context.user_data["registration"]["occupation"] = update.message.text
     context.user_data["tag_page"] = 0
-    await send_tags_page(update, context, 0)
     context.user_data["current_state"] = TAGS
+    await send_tags_page(update, context, 0)
     return TAGS
 
 
@@ -195,6 +189,7 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
         await update.callback_query.edit_message_text(TAGS_MESSAGE, reply_markup=reply_markup)
     else:
         await update.message.reply_text(TAGS_MESSAGE, reply_markup=reply_markup)
+        await update.message.reply_text("Выбери теги с помощью кнопок выше 👆", reply_markup=get_registration_keyboard())
 
 
 async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -212,7 +207,12 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
     elif data == "done":
         registration_data = context.user_data["registration"]
         registration_data["tags"] = context.user_data.get("selected_tags", [])
-        await query.edit_message_text(GOAL_MESSAGE)
+        await query.message.delete()
+        await context.bot.send_message(
+            chat_id=query.from_user.id,
+            text=GOAL_MESSAGE,
+            reply_markup=get_registration_keyboard()
+        )
         context.user_data["current_state"] = GOAL
         return GOAL
     elif data.startswith("tag_"):

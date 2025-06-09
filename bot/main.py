@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from pymongo import MongoClient
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
-from db_services.db_service import get_all_tags, get_all_users, initialize_tags
+from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database
 from bot.bot import *
 from bot.buttons import *
 
@@ -35,7 +35,8 @@ async def start_bot():
     conv_handler = ConversationHandler(
         entry_points=[
                 CommandHandler("register", register),
-                MessageHandler(filters.Regex("^Заполнить анкету заново$"), register)
+                MessageHandler(filters.Regex("^Заполнить анкету заново$"), register),
+                MessageHandler(filters.Regex("^Зарегистрироваться$"), register)
             ],
         states={
             NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
@@ -47,7 +48,10 @@ async def start_bot():
                 MessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
                 CommandHandler("skip", skip_occupation),
             ],
-            TAGS: [CallbackQueryHandler(handle_tag_selection)],
+            TAGS: [
+                CallbackQueryHandler(handle_tag_selection),
+                MessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons)
+            ],
             GOAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
             BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
         },
@@ -62,7 +66,7 @@ async def start_bot():
     telegram_app.add_handler(CommandHandler("profile", profile))
     telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
-    # Переинициализация тегов
+    reset_database()
     default_tags = [
         "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
         "еда", "технологии", "йога", "искусство", "игры", "авто"
