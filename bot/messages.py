@@ -12,7 +12,7 @@ AGE_MESSAGE = "Сколько тебе лет?"
 
 AGE_NOT_INT_MESSAGE = "Пожалуйста, введи возраст числом"
 
-AGE_NOT_IN_RANGE_MESSAGE = "Давай тебе будет от 1 до 100 лет"
+AGE_NOT_IN_RANGE_MESSAGE = "Давай тебе будет от 1 до 100 лет, ладно?"
 
 OCCUPATION_MESSAGE = """Где ты учишься/работаешь? (университет (факультет, направление), работа и т.д.)"""
 
@@ -22,6 +22,8 @@ GOAL_MESSAGE = "Зачем ты регистрируешься? Что ты ту
 
 BIO_MESSAGE = "Расскажи немного о себе (био):"
 
-REGISTRATION_END_MESSAGE = "Регистрация завершена. Спасибо!"
+REGISTRATION_END_MESSAGE = "Регистрация завершена, спасибо!"
 
-REGISTRATION_CANCELED_MESSAGE = "Регистрация отменена."
+REGISTRATION_CANCELED_MESSAGE = "Регистрация отменена"
+
+UNREGISTERED_USER_MESSAGE = "Ты ещё не заполнил анкету, напиши /register"

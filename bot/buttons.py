@@ -13,3 +13,11 @@ BTN_FIND_COMPANION = "Найти собеседника"
 BTN_TAG_DONE = "✅   Завершить выбор"
 BTN_TAG_NEXT = "➡️Вперёд"
 BTN_TAG_PREV = "⬅️Назад"
+
+
+# Автоматическая сборка всех кнопок
+def get_all_buttons():
+    return {
+        value for name, value in globals().items()
+        if name.startswith("BTN_") and isinstance(value, str)
+    }

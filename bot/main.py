@@ -35,8 +35,8 @@ async def start_bot():
     conv_handler = ConversationHandler(
         entry_points=[
                 CommandHandler("register", register),
-                MessageHandler(filters.Regex("^Заполнить анкету заново$"), register),
-                MessageHandler(filters.Regex("^Зарегистрироваться$"), register)
+                MessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register),
+                MessageHandler(filters.Regex(f"^{BTN_REDO_FORM}$"), register)
             ],
         states={
             NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
@@ -66,12 +66,12 @@ async def start_bot():
     telegram_app.add_handler(CommandHandler("profile", profile))
     telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
-    reset_database()
-    default_tags = [
-        "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
-        "еда", "технологии", "йога", "искусство", "игры", "авто"
-    ]
-    initialize_tags(default_tags)
+    # reset_database()
+    # default_tags = [
+    #     "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
+    #     "еда", "технологии", "йога", "искусство", "игры", "авто"
+    # ]
+    # initialize_tags(default_tags)
 
     setup_scheduler(telegram_app)
 

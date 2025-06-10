@@ -22,6 +22,7 @@ telegram_app = None
 # Этапы регистрации
 NAME, AGE, OCCUPATION, TAGS, GOAL, BIO = range(6)
 TAGS_PER_PAGE = 10
+ALL_SPECIAL_BUTTONS = get_all_buttons()
 
 
 def get_user_profile_text(user_data):
@@ -58,19 +59,32 @@ def get_registration_keyboard(extra_buttons: list[str] = None) -> ReplyKeyboardM
 async def handle_special_buttons(update, context):
     if not update or not update.message:
         return None
+
     text = update.message.text
+    current_state = context.user_data.get("current_state")
+
+    # Разрешённые действия
     if text == BTN_CANCEL:
         return await cancel(update, context)
-    elif text == BTN_SKIP:
-        current_state = context.user_data.get("current_state")
-        if current_state == AGE:
-            return await skip_age(update, context)
-        elif current_state == OCCUPATION:
-            return await skip_occupation(update, context)
     elif text == BTN_START:
         return await start(update, context)
     elif text == BTN_PROFILE:
         return await profile(update, context)
+    elif text == BTN_SKIP:
+        if current_state == AGE:
+            return await skip_age(update, context)
+        elif current_state == OCCUPATION:
+            return await skip_occupation(update, context)
+        else:
+            await update.message.reply_text("Этот шаг нельзя пропустить, пожалуйста заполни это поле")
+            return current_state
+
+    # Универсальная проверка — если это спецкнопка, но не подходит к текущему шагу
+    if text in ALL_SPECIAL_BUTTONS:
+        await update.message.reply_text("Невозможный ввод на этом шаге, пожалуйста введи другое")
+        return current_state
+
+    # Не спецкнопка — позволяем обработку дальше
     return None
 
 
@@ -101,7 +115,7 @@ async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if result is not None:
         return result
     context.user_data["registration"]["name"] = update.message.text
-    await update.message.reply_text(AGE_MESSAGE, reply_markup=get_registration_keyboard(["Пропустить"]))
+    await update.message.reply_text(AGE_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
     context.user_data["current_state"] = AGE
     return AGE
 
@@ -115,20 +129,20 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if text.isdigit():
         if int(text) in range(1, 101):
             context.user_data["registration"]["age"] = int(text)
-            await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard(["Пропустить"]))
+            await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
             context.user_data["current_state"] = OCCUPATION
             return OCCUPATION
         else:
-            await update.message.reply_text(AGE_NOT_IN_RANGE_MESSAGE, reply_markup=get_registration_keyboard(["Пропустить"]))
+            await update.message.reply_text(AGE_NOT_IN_RANGE_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
             return AGE
     else:
-        await update.message.reply_text(AGE_NOT_INT_MESSAGE, reply_markup=get_registration_keyboard(["Пропустить"]))
+        await update.message.reply_text(AGE_NOT_INT_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
         return AGE
 
 
 async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["registration"]["age"] = None
-    await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard(["Пропустить"]))
+    await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
     context.user_data["current_state"] = OCCUPATION
     return OCCUPATION
 
@@ -153,9 +167,6 @@ async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 
 async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, page: int):
-    result = await handle_special_buttons(update, context)
-    if result is not None:
-        return result
     all_tags = get_all_tags()
     selected_tags = context.user_data.get("selected_tags", [])
     total_pages = (len(all_tags) - 1) // TAGS_PER_PAGE + 1
@@ -268,7 +279,7 @@ async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     user_data = get_user_by_id(user_id)
     if not user_data:
-        await update.message.reply_text("Ты ещё не заполнил анкету. Напиши /register.")
+        await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
         return
     reply_markup = get_main_keyboard(user_registered=True)
     await update.message.reply_text("📄 Профиль", reply_markup=reply_markup)
@@ -283,7 +294,9 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
         if user_data:
             profile_text = get_user_profile_text(user_data)
             markup = get_main_keyboard(user_registered=True)
-            await update.message.reply_text(profile_text, reply_markup=markup)
+            return await update.message.reply_text(profile_text, reply_markup=markup)
+        else:
+            return await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
     elif text == BTN_REDO_FORM:
         return await register(update, context)
     elif text == BTN_PROFILE:
@@ -307,7 +320,7 @@ async def find_companion(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_data = get_user_by_id(user_id)
 
     if not user_data:
-        await update.message.reply_text("Ты ещё не зарегистрирован.")
+        await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
         return
 
     # Обновим флаг, что пользователь ищет собеседника
