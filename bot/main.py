@@ -3,6 +3,9 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from pymongo import MongoClient
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from functools import wraps
+from telegram import Update
+from telegram.ext import ContextTypes
 
 from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database
 from bot.bot import *
@@ -25,6 +28,17 @@ def get_users():
     return {TAGS_TAGS_FIELD: tags}
 
 
+def username_required(func):
+    @wraps(func)
+    async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
+        user = update.effective_user
+        if not user or not user.username:
+            await update.message.reply_text("Пожалуйста, установите username в Telegram.")
+            return
+        return await func(update, context, *args, **kwargs)
+    return wrapper
+
+
 # Запуск Telegram-бота при старте FastAPI
 @app.on_event("startup")
 async def start_bot():
@@ -33,39 +47,55 @@ async def start_bot():
     global telegram_app
     telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
+    # Оборачиваем командные хендлеры
+    start_wrapped = username_required(start)
+    profile_wrapped = username_required(profile)
+    register_wrapped = username_required(register)
+    name_received_wrapped = username_required(name_received)
+    age_received_wrapped = username_required(age_received)
+    skip_age_wrapped = username_required(skip_age)
+    occupation_received_wrapped = username_required(occupation_received)
+    skip_occupation_wrapped = username_required(skip_occupation)
+    handle_tag_selection_wrapped = username_required(handle_tag_selection)
+    handle_special_buttons_wrapped = username_required(handle_special_buttons)
+    goal_received_wrapped = username_required(goal_received)
+    bio_received_wrapped = username_required(bio_received)
+    cancel_wrapped = username_required(cancel)
+    handle_text_buttons_wrapped = username_required(handle_text_buttons)
+
     conv_handler = ConversationHandler(
         entry_points=[
-                CommandHandler("register", register),
-                MessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register),
-                MessageHandler(filters.Regex(f"^{BTN_REDO_FORM}$"), register)
+                CommandHandler("register", register_wrapped),
+                MessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register_wrapped),
+                MessageHandler(filters.Regex(f"^{BTN_REDO_FORM}$"), register_wrapped)
             ],
         states={
-            NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
+            NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, name_received_wrapped)],
             AGE: [
-                MessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
-                CommandHandler("skip", skip_age),
+                MessageHandler(filters.TEXT & ~filters.COMMAND, age_received_wrapped),
+                CommandHandler("skip", skip_age_wrapped),
             ],
             OCCUPATION: [
-                MessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
-                CommandHandler("skip", skip_occupation),
+                MessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received_wrapped),
+                CommandHandler("skip", skip_occupation_wrapped),
             ],
             TAGS: [
-                CallbackQueryHandler(handle_tag_selection),
-                MessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons)
+                CallbackQueryHandler(handle_tag_selection_wrapped),
+                MessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons_wrapped)
             ],
-            GOAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
-            BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
+            GOAL: [MessageHandler(filters.TEXT & ~filters.COMMAND, goal_received_wrapped)],
+            BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received_wrapped)],
         },
         fallbacks=[
-            CommandHandler("cancel", cancel),
-            CommandHandler("start", start)
+            CommandHandler("cancel", cancel_wrapped),
+            CommandHandler("start", start_wrapped)
         ]
     )
 
     telegram_app.add_handler(conv_handler)
-    telegram_app.add_handler(CommandHandler("start", start))
-    telegram_app.add_handler(CommandHandler("profile", profile))
-    telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
+    telegram_app.add_handler(CommandHandler("start", start_wrapped))
+    telegram_app.add_handler(CommandHandler("profile", profile_wrapped))
+    telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons_wrapped))
 
     # reset_database()
     default_tags = [
