@@ -7,6 +7,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database
 from bot.bot import *
 from bot.buttons import *
+from document_schemas.tags_schema import *
 
 # FastAPI-приложение
 app = FastAPI()
@@ -21,7 +22,7 @@ def get_users():
 @app.get("/tags")
 def get_users():
     tags = get_all_tags()
-    return {"tags": tags}
+    return {TAGS_TAGS_FIELD: tags}
 
 
 # Запуск Telegram-бота при старте FastAPI
@@ -67,11 +68,11 @@ async def start_bot():
     telegram_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
     # reset_database()
-    # default_tags = [
-    #     "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
-    #     "еда", "технологии", "йога", "искусство", "игры", "авто"
-    # ]
-    # initialize_tags(default_tags)
+    default_tags = [
+        "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
+        "еда", "технологии", "йога", "искусство", "игры", "авто"
+    ]
+    initialize_tags(default_tags)
 
     setup_scheduler(telegram_app)
 

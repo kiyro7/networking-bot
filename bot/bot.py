@@ -12,6 +12,8 @@ from telegram.ext import (
 from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id, update_looking_status, find_best_match, get_all_looking_users
 from bot.messages import *
 from bot.buttons import *
+from document_schemas.tags_schema import *
+from document_schemas.user_schema import *
 
 
 # Загрузка переменных окружения
@@ -27,12 +29,12 @@ ALL_SPECIAL_BUTTONS = get_all_buttons()
 
 def get_user_profile_text(user_data):
     parts = [
-        f"👤 Имя: {user_data.get('name', '—')}",
-        f"🎂 Возраст: {user_data.get('age') if user_data.get('age') else '—'}",
-        f"💼 Занятость: {user_data.get('occupation') or '—'}",
-        f"🏷 Теги: {', '.join(user_data.get('tags', [])) or '—'}",
-        f"🎯 Цель: {user_data.get('goal', '—')}",
-        f"📝 Био: {user_data.get('bio', '—')}",
+        f"👤 Имя: {user_data.get(USER_NAME_FIELD, '—')}",
+        f"🎂 Возраст: {user_data.get(USER_AGE_FIELD) if user_data.get(USER_AGE_FIELD) else '—'}",
+        f"💼 Занятость: {user_data.get(USER_OCCUPATION_FIELD) if user_data.get(USER_OCCUPATION_FIELD) else '—'}",
+        f"🏷 Теги: {', '.join(user_data.get(USER_INTERESTS_FIELD, [])) or '—'}",
+        f"🎯 Цель: {user_data.get(USER_GOAL_FIELD, '—')}",
+        f"📝 Био: {user_data.get(USER_BIO_FIELD, '—')}",
     ]
     return "\n".join(parts)
 
@@ -100,8 +102,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     context.user_data["registration"] = {
-        "user_id": user.id,
-        "username": user.username or None
+        USER_ID_FIELD: user.id,
+        USER_USERNAME_FIELD: user.username or None
     }
     context.user_data["selected_tags"] = []
 
@@ -114,7 +116,7 @@ async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"]["name"] = update.message.text
+    context.user_data["registration"][USER_NAME_FIELD] = update.message.text
     await update.message.reply_text(AGE_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
     context.user_data["current_state"] = AGE
     return AGE
@@ -128,7 +130,7 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     if text.isdigit():
         if int(text) in range(1, 101):
-            context.user_data["registration"]["age"] = int(text)
+            context.user_data["registration"][USER_AGE_FIELD] = int(text)
             await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
             context.user_data["current_state"] = OCCUPATION
             return OCCUPATION
@@ -141,14 +143,14 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data["registration"]["age"] = None
+    context.user_data["registration"][USER_AGE_FIELD] = None
     await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
     context.user_data["current_state"] = OCCUPATION
     return OCCUPATION
 
 
 async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data["registration"]["occupation"] = None
+    context.user_data["registration"][USER_OCCUPATION_FIELD] = None
     context.user_data["tag_page"] = 0
     context.user_data["current_state"] = TAGS
     await send_tags_page(update, context, 0)
@@ -159,7 +161,7 @@ async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"]["occupation"] = update.message.text
+    context.user_data["registration"][USER_OCCUPATION_FIELD] = update.message.text
     context.user_data["tag_page"] = 0
     context.user_data["current_state"] = TAGS
     await send_tags_page(update, context, 0)
@@ -241,7 +243,7 @@ async def goal_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"]["goal"] = update.message.text
+    context.user_data["registration"][USER_GOAL_FIELD] = update.message.text
     await update.message.reply_text(BIO_MESSAGE, reply_markup=get_registration_keyboard())
     context.user_data["current_state"] = BIO
     return BIO
@@ -251,9 +253,9 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"]["bio"] = update.message.text
+    context.user_data["registration"][USER_BIO_FIELD] = update.message.text
     registration_data = context.user_data["registration"]
-    registration_data["tags"] = context.user_data.get("selected_tags", [])
+    registration_data[USER_INTERESTS_FIELD] = context.user_data.get("selected_tags", [])
     save_user(registration_data)
 
     profile_text = get_user_profile_text(registration_data)
@@ -332,17 +334,17 @@ async def find_companion(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if match:
         # Найден — сбрасываем флаги обоим
         update_looking_status(user_id, False)
-        update_looking_status(match["user_id"], False)
+        update_looking_status(match[USER_ID_FIELD], False)
 
         # Отправляем обоим сообщение
         await update.message.reply_text(
-            f"✅ Найден собеседник: @{match['username']}"
+            f"✅ Найден собеседник: @{match[USER_USERNAME_FIELD]}"
         )
 
         try:
             await context.bot.send_message(
-                chat_id=match["user_id"],
-                text=f"✅ Найден собеседник: @{user_data['username']}"
+                chat_id=match[USER_ID_FIELD],
+                text=f"✅ Найден собеседник: @{user_data[USER_USERNAME_FIELD]}"
             )
         except Exception as e:
             print("Ошибка при отправке второму пользователю:", e)
@@ -363,14 +365,14 @@ async def match_waiting_users(bot: Bot):
 
         match = find_best_match(user)
         if match:
-            update_looking_status(user["user_id"], False)
-            update_looking_status(match["user_id"], False)
+            update_looking_status(user[USER_ID_FIELD], False)
+            update_looking_status(match[USER_ID_FIELD], False)
 
-            already_paired.add(user["user_id"])
-            already_paired.add(match["user_id"])
+            already_paired.add(user[USER_ID_FIELD])
+            already_paired.add(match[USER_ID_FIELD])
 
             try:
-                await bot.send_message(user["user_id"], f"✅ Найден собеседник: @{match['username']}")
-                await bot.send_message(match["user_id"], f"✅ Найден собеседник: @{user['username']}")
+                await bot.send_message(user[USER_ID_FIELD], f"✅ Найден собеседник: @{match[USER_USERNAME_FIELD]}")
+                await bot.send_message(match[USER_ID_FIELD], f"✅ Найден собеседник: @{user[USER_USERNAME_FIELD]}")
             except TelegramError as e:
                 print(f"Ошибка отправки: {e}")
