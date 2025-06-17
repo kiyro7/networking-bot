@@ -94,6 +94,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     is_registered = bool(get_user_by_id(user_id))
     reply_markup = get_main_keyboard(is_registered)
+    del context.user_data["current_state"]
 
     await update.message.reply_text(START_MESSAGE, reply_markup=reply_markup)
     return ConversationHandler.END  # ← Добавлено: завершает диалог
@@ -376,3 +377,4 @@ async def match_waiting_users(bot: Bot):
                 await bot.send_message(match[USER_ID_FIELD], f"✅ Найден собеседник: @{user[USER_USERNAME_FIELD]}")
             except TelegramError as e:
                 print(f"Ошибка отправки: {e}")
+
