@@ -1,0 +1,1 @@
+TAGS_TAGS_FIELD = "tags"

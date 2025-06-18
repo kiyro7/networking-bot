@@ -1,118 +1,32 @@
 import os
-import asyncio
 from dotenv import load_dotenv
 from fastapi import FastAPI
-
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import (
-    ApplicationBuilder, CommandHandler, ContextTypes,
-    MessageHandler, CallbackQueryHandler,
-    filters, ConversationHandler
-)
 from pymongo import MongoClient
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from functools import wraps
+from telegram import Update
+from telegram.ext import ContextTypes
 
-from db_service import save_user, get_all_tags, reset_database
-
-# Загрузка переменных окружения
-load_dotenv()
-
-# Подключение к MongoDB
-client = MongoClient(os.getenv("MONGO_URI"))
-db = client["mybot"]
-users = db["users"]
-tags_collection = db["tags_for_users"]
+from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database
+from bot.bot import *
+from bot.user_buttons import *
+from document_schemas.tags_schema import *
+from bot.protected_handlers import *
 
 # FastAPI-приложение
 app = FastAPI()
 
-telegram_app = None
 
-# Этапы регистрации
-BIO, TAGS = range(2)
-TAGS_PER_PAGE = 10
-
-
-# Команды Telegram-бота
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Привет! Для регистрации используй команду /register")
+@app.get("/users")
+def get_users():
+    all_users = get_all_users()
+    return all_users
 
 
-async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user = update.effective_user
-    context.user_data["registration"] = {
-        "user_id": user.id,
-        "username": user.username or None
-    }
-    context.user_data["selected_tags"] = []
-    await update.message.reply_text("Расскажи немного о себе (био):")
-    return BIO
-
-
-async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data["registration"]["bio"] = update.message.text
-    context.user_data["tag_page"] = 0
-    await send_tags_page(update, context, 0)
-    return TAGS
-
-
-async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, page: int):
-    all_tags = get_all_tags()
-    total_pages = (len(all_tags) - 1) // TAGS_PER_PAGE + 1
-    page = max(0, min(page, total_pages - 1))
-    context.user_data["tag_page"] = page
-
-    start_idx = page * TAGS_PER_PAGE
-    end_idx = start_idx + TAGS_PER_PAGE
-    tags_on_page = all_tags[start_idx:end_idx]
-
-    keyboard = [[InlineKeyboardButton(tag, callback_data=f"tag_{tag}")] for tag in tags_on_page]
-
-    nav_buttons = []
-    if page > 0:
-        nav_buttons.append(InlineKeyboardButton("⬅️ Назад", callback_data="prev"))
-    if page < total_pages - 1:
-        nav_buttons.append(InlineKeyboardButton("➡️ Вперёд", callback_data="next"))
-    if nav_buttons:
-        keyboard.append(nav_buttons)
-
-    keyboard.append([InlineKeyboardButton("✅ Завершить выбор", callback_data="done")])
-    reply_markup = InlineKeyboardMarkup(keyboard)
-
-    if update.callback_query:
-        await update.callback_query.edit_message_text("Выбери интересы (теги):", reply_markup=reply_markup)
-    else:
-        await update.message.reply_text("Выбери интересы (теги):", reply_markup=reply_markup)
-
-
-async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    await query.answer()
-    data = query.data
-
-    if data == "next":
-        await send_tags_page(update, context, context.user_data["tag_page"] + 1)
-    elif data == "prev":
-        await send_tags_page(update, context, context.user_data["tag_page"] - 1)
-    elif data == "done":
-        registration_data = context.user_data["registration"]
-        registration_data["tags"] = context.user_data.get("selected_tags", [])
-        save_user(registration_data)
-        await query.edit_message_text("Регистрация завершена. Спасибо!")
-        return ConversationHandler.END
-    elif data.startswith("tag_"):
-        tag = data[4:]
-        selected = context.user_data.get("selected_tags", [])
-        if tag in selected:
-            selected.remove(tag)
-        else:
-            selected.append(tag)
-        context.user_data["selected_tags"] = selected
-        await send_tags_page(update, context, context.user_data["tag_page"])
-
-
-async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Регистрация отменена.")
-    return ConversationHandler.END
+@app.get("/tags")
+def get_users():
+    tags = get_all_tags()
+    return {TAGS_TAGS_FIELD: tags}
 
 
 # Запуск Telegram-бота при старте FastAPI
@@ -123,20 +37,46 @@ async def start_bot():
     global telegram_app
     telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
-    conv_handler = ConversationHandler(
-        entry_points=[CommandHandler("register", register)],
+    conv_handler = ProtectedConversationHandler(
+        entry_points=[
+                ProtectedCommandHandler(BTN_REGISTER_BOT, register),
+                ProtectedMessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register),
+                ProtectedMessageHandler(filters.Regex(f"^{BTN_REDO_FORM}$"), register)
+            ],
         states={
-            BIO: [MessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
-            TAGS: [CallbackQueryHandler(handle_tag_selection)],
+            NAME: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
+            AGE: [
+                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
+                ProtectedCommandHandler(BTN_SKIP_BOT, skip_age),
+            ],
+            OCCUPATION: [
+                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
+                ProtectedCommandHandler(BTN_SKIP_BOT, skip_occupation),
+            ],
+            TAGS: [
+                ProtectedCallbackQueryHandler(handle_tag_selection),
+                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons)
+            ],
+            GOAL: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
+            BIO: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
         },
-        fallbacks=[CommandHandler("cancel", cancel)],
-        per_user=True,
+        fallbacks=[
+            ProtectedCommandHandler(BTN_CANCEL_BOT, cancel),
+            ProtectedCommandHandler(BTN_START_BOT, start)
+        ]
     )
 
-    telegram_app.add_handler(CommandHandler("start", start))
     telegram_app.add_handler(conv_handler)
+    telegram_app.add_handler(ProtectedCommandHandler(BTN_START_BOT, start))
+    telegram_app.add_handler(ProtectedCommandHandler(BTN_PROFILE_BOT, profile))
+    telegram_app.add_handler(ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
-    reset_database()
+    # reset_database()
+    default_tags = [
+        "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
+        "еда", "технологии", "йога", "искусство", "игры", "авто"
+    ]
+    initialize_tags(default_tags)
 
     # запуск в фоне
     await telegram_app.initialize()

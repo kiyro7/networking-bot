@@ -1,0 +1,8 @@
+USER_ID_FIELD = "user_id"
+USER_USERNAME_FIELD = "username"
+USER_NAME_FIELD = "name"
+USER_AGE_FIELD = "age"
+USER_OCCUPATION_FIELD = "occupation"
+USER_INTERESTS_FIELD = "interests"
+USER_GOAL_FIELD = "goal"
+USER_BIO_FIELD = "bio"

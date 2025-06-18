@@ -1,7 +1,8 @@
-/.idea
+/.idea/
 /.env
 /test.py
 /supervisord.log
 /bot/supervisord.log
 /bot/supervisord.pid
 /bot/__pycache__/
+/.pytest_cache/
