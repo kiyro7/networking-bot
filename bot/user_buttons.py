@@ -7,7 +7,6 @@ BTN_REDO_FORM = "Заполнить анкету заново"
 BTN_CANCEL = "Отменить"
 BTN_SKIP = "Пропустить"
 BTN_BACK = "Назад"
-BTN_FIND_COMPANION = "Найти собеседника"
 
 # Кнопки для тегов
 BTN_TAG_DONE = "✅   Завершить выбор"

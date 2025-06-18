@@ -27,3 +27,5 @@ REGISTRATION_END_MESSAGE = "Регистрация завершена, спас�
 REGISTRATION_CANCELED_MESSAGE = "Регистрация отменена"
 
 UNREGISTERED_USER_MESSAGE = "Ты ещё не заполнил анкету, напиши /register"
+
+PROFILE_MESSAGE = "📄 Профиль"
