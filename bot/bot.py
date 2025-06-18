@@ -185,17 +185,17 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
             button_text = f"✅ {tag}"
         else:
             button_text = tag
-        keyboard.append([InlineKeyboardButton(button_text, callback_data=f"tag_{tag}")])
+        keyboard.append([InlineKeyboardButton(button_text, callback_data=f"{BTN_TAG_PREFIX}{tag}")])
 
     nav_buttons = []
     if page > 0:
-        nav_buttons.append(InlineKeyboardButton(BTN_TAG_PREV, callback_data="prev"))
+        nav_buttons.append(InlineKeyboardButton(BTN_TAG_PREV, callback_data=BTN_TAG_PREV_ENG))
     if page < total_pages - 1:
-        nav_buttons.append(InlineKeyboardButton(BTN_TAG_NEXT, callback_data="next"))
+        nav_buttons.append(InlineKeyboardButton(BTN_TAG_NEXT, callback_data=BTN_TAG_NEXT_ENG))
     if nav_buttons:
         keyboard.append(nav_buttons)
 
-    keyboard.append([InlineKeyboardButton(BTN_TAG_DONE, callback_data="done")])
+    keyboard.append([InlineKeyboardButton(BTN_TAG_DONE, callback_data=BTN_TAG_DONE_ENG)])
     reply_markup = InlineKeyboardMarkup(keyboard)
 
     if update.callback_query:
@@ -213,11 +213,11 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
     await query.answer()
     data = query.data
 
-    if data == "next":
+    if data == BTN_TAG_NEXT_ENG:
         await send_tags_page(update, context, context.user_data["tag_page"] + 1)
-    elif data == "prev":
+    elif data == BTN_TAG_PREV_ENG:
         await send_tags_page(update, context, context.user_data["tag_page"] - 1)
-    elif data == "done":
+    elif data == BTN_TAG_DONE_ENG:
         registration_data = context.user_data["registration"]
         registration_data["tags"] = context.user_data.get("selected_tags", [])
         await query.message.delete()
@@ -228,8 +228,8 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
         )
         context.user_data["current_state"] = GOAL
         return GOAL
-    elif data.startswith("tag_"):
-        tag = data[4:]
+    elif data.startswith(BTN_TAG_PREFIX):
+        tag = data[len(BTN_TAG_PREFIX):]
         selected = context.user_data.get("selected_tags", [])
         if tag in selected:
             selected.remove(tag)
