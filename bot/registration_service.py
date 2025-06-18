@@ -5,6 +5,7 @@ from db_services.db_service import save_user, get_all_tags, reset_database, get_
 from bot.messages import *
 from bot.user_buttons import *
 from bot.bot_buttons import *
+from bot.user_data_fields import *
 from document_schemas.user_schema import *
 
 
@@ -36,12 +37,23 @@ def get_main_keyboard(user_registered: bool) -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(buttons, resize_keyboard=True)
 
 
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    is_registered = bool(get_user_by_id(user_id))
+    reply_markup = get_main_keyboard(is_registered)
+    if FLD_CURRENT_STATE in context.user_data:
+        del context.user_data[FLD_CURRENT_STATE]
+
+    await update.message.reply_text(START_MESSAGE, reply_markup=reply_markup)
+    return ConversationHandler.END  # ← Добавлено: завершает диалог
+
+
 async def handle_special_buttons(update, context):
     if not update or not update.message:
         return None
 
     text = update.message.text
-    current_state = context.user_data.get("current_state")
+    current_state = context.user_data.get(FLD_CURRENT_STATE)
 
     # Разрешённые действия
     if text == BTN_CANCEL:
@@ -78,14 +90,14 @@ def get_registration_keyboard(extra_buttons: list[str] = None) -> ReplyKeyboardM
 
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    context.user_data["registration"] = {
+    context.user_data[FLD_REGISTRATION] = {
         USER_ID_FIELD: user.id,
         USER_USERNAME_FIELD: user.username or None
     }
-    context.user_data["selected_tags"] = []
+    context.user_data[FLD_SELECTED_TAGS] = []
 
     await update.message.reply_text(USERNAME_MESSAGE, reply_markup=get_registration_keyboard())
-    context.user_data["current_state"] = NAME
+    context.user_data[FLD_CURRENT_STATE] = NAME
     return NAME
 
 
@@ -93,9 +105,9 @@ async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"][USER_NAME_FIELD] = update.message.text
+    context.user_data[FLD_REGISTRATION][USER_NAME_FIELD] = update.message.text
     await update.message.reply_text(AGE_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
-    context.user_data["current_state"] = AGE
+    context.user_data[FLD_CURRENT_STATE] = AGE
     return AGE
 
 
@@ -103,13 +115,13 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["current_state"] = AGE
+    context.user_data[FLD_CURRENT_STATE] = AGE
     text = update.message.text
     if text.isdigit():
         if int(text) in range(1, 101):
-            context.user_data["registration"][USER_AGE_FIELD] = int(text)
+            context.user_data[FLD_REGISTRATION][USER_AGE_FIELD] = int(text)
             await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
-            context.user_data["current_state"] = OCCUPATION
+            context.user_data[FLD_CURRENT_STATE] = OCCUPATION
             return OCCUPATION
         else:
             await update.message.reply_text(AGE_NOT_IN_RANGE_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
@@ -120,16 +132,16 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data["registration"][USER_AGE_FIELD] = None
+    context.user_data[FLD_REGISTRATION][USER_AGE_FIELD] = None
     await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
-    context.user_data["current_state"] = OCCUPATION
+    context.user_data[FLD_CURRENT_STATE] = OCCUPATION
     return OCCUPATION
 
 
 async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data["registration"][USER_OCCUPATION_FIELD] = None
-    context.user_data["tag_page"] = 0
-    context.user_data["current_state"] = TAGS
+    context.user_data[FLD_REGISTRATION][USER_OCCUPATION_FIELD] = None
+    context.user_data[FLD_TAG_PAGE] = 0
+    context.user_data[FLD_CURRENT_STATE] = TAGS
     await send_tags_page(update, context, 0)
     return TAGS
 
@@ -138,19 +150,19 @@ async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"][USER_OCCUPATION_FIELD] = update.message.text
-    context.user_data["tag_page"] = 0
-    context.user_data["current_state"] = TAGS
+    context.user_data[FLD_REGISTRATION][USER_OCCUPATION_FIELD] = update.message.text
+    context.user_data[FLD_TAG_PAGE] = 0
+    context.user_data[FLD_CURRENT_STATE] = TAGS
     await send_tags_page(update, context, 0)
     return TAGS
 
 
 async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, page: int):
     all_tags = get_all_tags()
-    selected_tags = context.user_data.get("selected_tags", [])
+    selected_tags = context.user_data.get(FLD_SELECTED_TAGS, [])
     total_pages = (len(all_tags) - 1) // TAGS_PER_PAGE + 1
     page = max(0, min(page, total_pages - 1))
-    context.user_data["tag_page"] = page
+    context.user_data[FLD_TAG_PAGE] = page
 
     start_idx = page * TAGS_PER_PAGE
     end_idx = start_idx + TAGS_PER_PAGE
@@ -194,38 +206,38 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
     data = query.data
 
     if data == BTN_TAG_NEXT_BOT:
-        await send_tags_page(update, context, context.user_data["tag_page"] + 1)
+        await send_tags_page(update, context, context.user_data[FLD_TAG_PAGE] + 1)
     elif data == BTN_TAG_PREV_BOT:
-        await send_tags_page(update, context, context.user_data["tag_page"] - 1)
+        await send_tags_page(update, context, context.user_data[FLD_TAG_PAGE] - 1)
     elif data == BTN_TAG_DONE_BOT:
-        registration_data = context.user_data["registration"]
-        registration_data["tags"] = context.user_data.get("selected_tags", [])
+        registration_data = context.user_data[FLD_REGISTRATION]
+        registration_data["tags"] = context.user_data.get(FLD_SELECTED_TAGS, [])
         await query.message.delete()
         await context.bot.send_message(
             chat_id=query.from_user.id,
             text=GOAL_MESSAGE,
             reply_markup=get_registration_keyboard()
         )
-        context.user_data["current_state"] = GOAL
+        context.user_data[FLD_CURRENT_STATE] = GOAL
         return GOAL
     elif data.startswith(BTN_TAG_PREFIX):
         tag = data[len(BTN_TAG_PREFIX):]
-        selected = context.user_data.get("selected_tags", [])
+        selected = context.user_data.get(FLD_SELECTED_TAGS, [])
         if tag in selected:
             selected.remove(tag)
         else:
             selected.append(tag)
-        context.user_data["selected_tags"] = selected
-        await send_tags_page(update, context, context.user_data["tag_page"])
+        context.user_data[FLD_SELECTED_TAGS] = selected
+        await send_tags_page(update, context, context.user_data[FLD_TAG_PAGE])
 
 
 async def goal_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"][USER_GOAL_FIELD] = update.message.text
+    context.user_data[FLD_REGISTRATION][USER_GOAL_FIELD] = update.message.text
     await update.message.reply_text(BIO_MESSAGE, reply_markup=get_registration_keyboard())
-    context.user_data["current_state"] = BIO
+    context.user_data[FLD_CURRENT_STATE] = BIO
     return BIO
 
 
@@ -233,9 +245,9 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
-    context.user_data["registration"][USER_BIO_FIELD] = update.message.text
-    registration_data = context.user_data["registration"]
-    registration_data[USER_INTERESTS_FIELD] = context.user_data.get("selected_tags", [])
+    context.user_data[FLD_REGISTRATION][USER_BIO_FIELD] = update.message.text
+    registration_data = context.user_data[FLD_REGISTRATION]
+    registration_data[USER_INTERESTS_FIELD] = context.user_data.get(FLD_SELECTED_TAGS, [])
     save_user(registration_data)
 
     profile_text = get_user_profile_text(registration_data)
@@ -243,7 +255,7 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(REGISTRATION_END_MESSAGE)
     await update.message.reply_text(f"📋 Твоя анкета:\n\n{profile_text}", reply_markup=reply_markup)
-    context.user_data.pop("current_state", None)
+    context.user_data.pop(FLD_CURRENT_STATE, None)
     return ConversationHandler.END
 
 
@@ -253,5 +265,5 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     reply_markup = get_main_keyboard(is_registered)
 
     await update.message.reply_text(REGISTRATION_CANCELED_MESSAGE, reply_markup=reply_markup)
-    context.user_data.pop("current_state", None)
+    context.user_data.pop(FLD_CURRENT_STATE, None)
     return ConversationHandler.END

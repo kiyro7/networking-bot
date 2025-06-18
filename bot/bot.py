@@ -12,16 +12,6 @@ from bot.registration_service import *
 from document_schemas.tags_schema import *
 
 
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_user.id
-    is_registered = bool(get_user_by_id(user_id))
-    reply_markup = get_main_keyboard(is_registered)
-    del context.user_data["current_state"]
-
-    await update.message.reply_text(START_MESSAGE, reply_markup=reply_markup)
-    return ConversationHandler.END  # ← Добавлено: завершает диалог
-
-
 async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     user_data = get_user_by_id(user_id)
@@ -53,7 +43,7 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif text == BTN_START:
         return await start(update, context)
     elif text == BTN_SKIP:
-        current_state = context.user_data.get("current_state")
+        current_state = context.user_data.get(FLD_CURRENT_STATE)
         if current_state == AGE:
             return await skip_age(update, context)
         elif current_state == OCCUPATION:
