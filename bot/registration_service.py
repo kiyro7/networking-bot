@@ -3,7 +3,8 @@ from telegram.ext import ContextTypes, ConversationHandler
 
 from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id
 from bot.messages import *
-from bot.buttons import *
+from bot.user_buttons import *
+from bot.bot_buttons import *
 from document_schemas.user_schema import *
 
 
@@ -165,13 +166,13 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
 
     nav_buttons = []
     if page > 0:
-        nav_buttons.append(InlineKeyboardButton(BTN_TAG_PREV, callback_data=BTN_TAG_PREV_ENG))
+        nav_buttons.append(InlineKeyboardButton(BTN_TAG_PREV, callback_data=BTN_TAG_PREV_BOT))
     if page < total_pages - 1:
-        nav_buttons.append(InlineKeyboardButton(BTN_TAG_NEXT, callback_data=BTN_TAG_NEXT_ENG))
+        nav_buttons.append(InlineKeyboardButton(BTN_TAG_NEXT, callback_data=BTN_TAG_NEXT_BOT))
     if nav_buttons:
         keyboard.append(nav_buttons)
 
-    keyboard.append([InlineKeyboardButton(BTN_TAG_DONE, callback_data=BTN_TAG_DONE_ENG)])
+    keyboard.append([InlineKeyboardButton(BTN_TAG_DONE, callback_data=BTN_TAG_DONE_BOT)])
     reply_markup = InlineKeyboardMarkup(keyboard)
 
     if update.callback_query:
@@ -192,11 +193,11 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
     await query.answer()
     data = query.data
 
-    if data == BTN_TAG_NEXT_ENG:
+    if data == BTN_TAG_NEXT_BOT:
         await send_tags_page(update, context, context.user_data["tag_page"] + 1)
-    elif data == BTN_TAG_PREV_ENG:
+    elif data == BTN_TAG_PREV_BOT:
         await send_tags_page(update, context, context.user_data["tag_page"] - 1)
-    elif data == BTN_TAG_DONE_ENG:
+    elif data == BTN_TAG_DONE_BOT:
         registration_data = context.user_data["registration"]
         registration_data["tags"] = context.user_data.get("selected_tags", [])
         await query.message.delete()
