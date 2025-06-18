@@ -9,7 +9,7 @@ from telegram.ext import (
     filters, ConversationHandler
 )
 
-from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id, update_looking_status, find_best_match, get_all_looking_users
+from db_services.db_service import save_user, get_all_tags, reset_database, get_user_by_id
 from bot.messages import *
 from bot.buttons import *
 from document_schemas.tags_schema import *
@@ -316,65 +316,3 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
             return await skip_occupation(update, context)
     elif text == BTN_FIND_COMPANION:
         return await find_companion(update, context)
-
-
-async def find_companion(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_id = update.effective_user.id
-    user_data = get_user_by_id(user_id)
-
-    if not user_data:
-        await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
-        return
-
-    # Обновим флаг, что пользователь ищет собеседника
-    update_looking_status(user_id, True)
-
-    # Поиск лучшего совпадения
-    match = find_best_match(user_data)
-
-    if match:
-        # Найден — сбрасываем флаги обоим
-        update_looking_status(user_id, False)
-        update_looking_status(match[USER_ID_FIELD], False)
-
-        # Отправляем обоим сообщение
-        await update.message.reply_text(
-            f"✅ Найден собеседник: @{match[USER_USERNAME_FIELD]}"
-        )
-
-        try:
-            await context.bot.send_message(
-                chat_id=match[USER_ID_FIELD],
-                text=f"✅ Найден собеседник: @{user_data[USER_USERNAME_FIELD]}"
-            )
-        except Exception as e:
-            print("Ошибка при отправке второму пользователю:", e)
-
-    else:
-        await update.message.reply_text("Пока что собеседник не найден, подожди немного ⏳")
-
-
-# Фоновая проверка каждые 10 секунд
-async def match_waiting_users(bot: Bot):
-    waiting_users = get_all_looking_users()
-
-    already_paired = set()
-
-    for user in waiting_users:
-        if user["user_id"] in already_paired:
-            continue
-
-        match = find_best_match(user)
-        if match:
-            update_looking_status(user[USER_ID_FIELD], False)
-            update_looking_status(match[USER_ID_FIELD], False)
-
-            already_paired.add(user[USER_ID_FIELD])
-            already_paired.add(match[USER_ID_FIELD])
-
-            try:
-                await bot.send_message(user[USER_ID_FIELD], f"✅ Найден собеседник: @{match[USER_USERNAME_FIELD]}")
-                await bot.send_message(match[USER_ID_FIELD], f"✅ Найден собеседник: @{user[USER_USERNAME_FIELD]}")
-            except TelegramError as e:
-                print(f"Ошибка отправки: {e}")
-

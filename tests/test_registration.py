@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from telegram import Update, Message, User, Chat, Bot
+from telegram import Update, Message, User, Chat, Bot, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 from dotenv import load_dotenv
 import os
@@ -8,16 +8,11 @@ import os
 from bot.bot import (
     register, name_received, age_received, skip_age,
     occupation_received, skip_occupation,
-    goal_received, bio_received, cancel, start, handle_tag_selection,
-    find_companion
+    goal_received, bio_received, cancel, start, handle_tag_selection
 )
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock
-from telegram import Update, Message, User, Chat, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ContextTypes
-
 load_dotenv()
+
 
 # ==== Вспомогательные функции ====
 
@@ -36,11 +31,20 @@ def build_update(text, user_id=123):
     # message.reply_text = AsyncMock(return_value=None)  # На всякий случай
     return Update(update_id=1, message=message)
 
+
 def build_context():
     ctx = MagicMock()
     ctx.user_data = {}
     ctx.bot = AsyncMock()
     return ctx
+
+
+def build_callback_update(data, user_id=123):
+    user = User(id=user_id, is_bot=False, first_name="TestUser")
+    chat = Chat(id=user_id, type="private")
+    message = Message(message_id=1, date=None, chat=chat, text=None, from_user=user)
+    query = CallbackQuery(id="1", from_user=user, chat_instance="instance", data=data, message=message)
+    return Update(update_id=2, callback_query=query)
 
 
 # ==== Тесты ====
@@ -177,14 +181,6 @@ async def test_start_always_resets_state():
     assert "current_state" not in context.user_data
 
 
-def build_callback_update(data, user_id=123):
-    user = User(id=user_id, is_bot=False, first_name="TestUser")
-    chat = Chat(id=user_id, type="private")
-    message = Message(message_id=1, date=None, chat=chat, text=None, from_user=user)
-    query = CallbackQuery(id="1", from_user=user, chat_instance="instance", data=data, message=message)
-    return Update(update_id=2, callback_query=query)
-
-
 # ==== Отмена на каждом шаге ====
 
 @pytest.mark.asyncio
@@ -247,53 +243,6 @@ async def test_restart_registration_clears_state():
     assert context.user_data["registration"].get("name") is None or "name" not in context.user_data["registration"]
     assert "user_id" in context.user_data["registration"]
     assert context.user_data["registration"]["user_id"] == update.effective_user.id
-
-
-# ==== Тест: find_match запускается и отвечает ====
-
-from unittest.mock import patch, AsyncMock
-
-@patch("telegram.Message.reply_text", new_callable=AsyncMock)
-@pytest.mark.asyncio
-@patch("bot.bot.get_user_by_id")
-@patch("bot.bot.update_looking_status")
-@patch("bot.bot.find_best_match")
-async def test_find_match_response(
-    mock_find_best_match,
-    mock_update_looking_status,
-    mock_get_user_by_id,
-    mock_reply_text,  # теперь мок метода reply_text класса Message
-):
-    mock_get_user_by_id.return_value = {
-        "user_id": 1,
-        "username": "ivan",
-    }
-
-    mock_find_best_match.return_value = {
-        "user_id": 2,
-        "username": "olga",
-    }
-
-    mock_update_looking_status.return_value = None
-
-    update = build_update("🔍 Найти собеседника", user_id=1)
-    context = build_context()
-
-    context.bot.send_message = AsyncMock()
-
-    result = await find_companion(update, context)
-
-    mock_find_best_match.assert_called_once_with(mock_get_user_by_id.return_value)
-
-    mock_update_looking_status.assert_any_call(1, True)
-    mock_update_looking_status.assert_any_call(1, False)
-    mock_update_looking_status.assert_any_call(2, False)
-
-    context.bot.send_message.assert_awaited_with(chat_id=2, text="✅ Найден собеседник: @ivan")
-
-    mock_reply_text.assert_awaited_with("✅ Найден собеседник: @olga")
-
-
 
 
 # ==== Повторно: успешная регистрация через пропуски и инлайн ====
