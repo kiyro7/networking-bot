@@ -46,7 +46,6 @@ def get_main_keyboard(user_registered: bool) -> ReplyKeyboardMarkup:
     else:
         buttons.append([KeyboardButton(BTN_PROFILE)])
         buttons.append([KeyboardButton(BTN_MY_FORM), KeyboardButton(BTN_REDO_FORM)])
-        buttons.append([KeyboardButton(BTN_FIND_COMPANION)])
     return ReplyKeyboardMarkup(buttons, resize_keyboard=True)
 
 
@@ -314,5 +313,3 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
             return await skip_age(update, context)
         elif current_state == OCCUPATION:
             return await skip_occupation(update, context)
-    elif text == BTN_FIND_COMPANION:
-        return await find_companion(update, context)
