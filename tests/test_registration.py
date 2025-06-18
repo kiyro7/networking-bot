@@ -143,7 +143,7 @@ async def test_skip_occupation_and_continue():
 @pytest.mark.asyncio
 async def test_full_registration_success(mocker):
     # Мокаем БД-сохранение
-    mocker.patch("bot.bot.save_user")
+    mocker.patch("bot.registration_service.save_user")
 
     update = build_update("/register")
     context = build_context()
@@ -214,7 +214,7 @@ async def test_tags_selection_and_removal():
     update.callback_query._bot = mock_bot
     update.callback_query.message._bot = mock_bot
     with patch.object(CallbackQuery, "answer", new_callable=AsyncMock) as mock_answer, \
-         patch("bot.bot.send_tags_page", new_callable=AsyncMock) as mock_send_tags_page:  # Путь заменить на твой
+         patch("bot.registration_service.send_tags_page", new_callable=AsyncMock) as mock_send_tags_page:
         await handle_tag_selection(update, context)
         assert "Python" in context.user_data["selected_tags"]
         mock_send_tags_page.assert_awaited_once()
@@ -224,7 +224,7 @@ async def test_tags_selection_and_removal():
     update2.callback_query._bot = mock_bot
     update2.callback_query.message._bot = mock_bot
     with patch.object(CallbackQuery, "answer", new_callable=AsyncMock) as mock_answer, \
-            patch("bot.bot.send_tags_page", new_callable=AsyncMock) as mock_send_tags_page:  # Путь заменить на твой
+            patch("bot.registration_service.send_tags_page", new_callable=AsyncMock) as mock_send_tags_page:
         await handle_tag_selection(update, context)
         assert "Python" not in context.user_data["selected_tags"]
         mock_send_tags_page.assert_awaited_once()
@@ -249,7 +249,7 @@ async def test_restart_registration_clears_state():
 
 @pytest.mark.asyncio
 async def test_registration_with_skips_and_tags(mocker):
-    mocker.patch("bot.bot.save_user")
+    mocker.patch("bot.registration_service.save_user")
     update = build_update("/register")
     context = build_context()
     await register(update, context)

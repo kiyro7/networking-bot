@@ -9,7 +9,7 @@ from telegram.ext import ContextTypes
 
 from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database
 from bot.bot import *
-from bot.buttons import *
+from bot.user_buttons import *
 from document_schemas.tags_schema import *
 from bot.protected_handlers import *
 
@@ -39,7 +39,7 @@ async def start_bot():
 
     conv_handler = ProtectedConversationHandler(
         entry_points=[
-                ProtectedCommandHandler("register", register),
+                ProtectedCommandHandler(BTN_REGISTER_BOT, register),
                 ProtectedMessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register),
                 ProtectedMessageHandler(filters.Regex(f"^{BTN_REDO_FORM}$"), register)
             ],
@@ -47,11 +47,11 @@ async def start_bot():
             NAME: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
             AGE: [
                 ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
-                ProtectedCommandHandler("skip", skip_age),
+                ProtectedCommandHandler(BTN_SKIP_BOT, skip_age),
             ],
             OCCUPATION: [
                 ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
-                ProtectedCommandHandler("skip", skip_occupation),
+                ProtectedCommandHandler(BTN_SKIP_BOT, skip_occupation),
             ],
             TAGS: [
                 ProtectedCallbackQueryHandler(handle_tag_selection),
@@ -61,14 +61,14 @@ async def start_bot():
             BIO: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
         },
         fallbacks=[
-            ProtectedCommandHandler("cancel", cancel),
-            ProtectedCommandHandler("start", start)
+            ProtectedCommandHandler(BTN_CANCEL_BOT, cancel),
+            ProtectedCommandHandler(BTN_START_BOT, start)
         ]
     )
 
     telegram_app.add_handler(conv_handler)
-    telegram_app.add_handler(ProtectedCommandHandler("start", start))
-    telegram_app.add_handler(ProtectedCommandHandler("profile", profile))
+    telegram_app.add_handler(ProtectedCommandHandler(BTN_START_BOT, start))
+    telegram_app.add_handler(ProtectedCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
     # reset_database()
