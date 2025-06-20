@@ -6,3 +6,4 @@
 /bot/supervisord.pid
 /bot/__pycache__/
 /.pytest_cache/
+/staff/
