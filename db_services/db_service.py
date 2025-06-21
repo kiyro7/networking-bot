@@ -1,6 +1,7 @@
 from . import users_collection, tags_collection
 from document_schemas.user_schema import *
 from document_schemas.tags_schema import *
+from db_services.mongo_collections import TAGS_FILE_PATH
 
 
 # Добавить или обновить пользователя
@@ -48,3 +49,12 @@ def reset_database():
 def get_user_by_id(user_id: int) -> dict | None:
     user = users_collection.find_one({USER_ID_FIELD: user_id}, {"_id": 0})
     return user
+
+
+def read_tags():
+    try:
+        with open(TAGS_FILE_PATH, encoding="utf-8", mode="r") as tags_file:
+            tags_file = tags_file.readlines()
+            return [x.strip() for x in tags_file]
+    except Exception as e:
+        raise Exception(f"Failed reading tags.txt file: {e}")

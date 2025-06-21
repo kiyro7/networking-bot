@@ -7,7 +7,7 @@ from functools import wraps
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database
+from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database, read_tags
 from bot.bot import *
 from bot.user_buttons import *
 from document_schemas.tags_schema import *
@@ -15,6 +15,8 @@ from bot.protected_handlers import *
 
 # FastAPI-приложение
 app = FastAPI()
+
+telegram_app = None
 
 
 @app.get("/users")
@@ -72,10 +74,7 @@ async def start_bot():
     telegram_app.add_handler(ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
     # reset_database()
-    default_tags = [
-        "музыка", "спорт", "кино", "книги", "путешествия", "программирование",
-        "еда", "технологии", "йога", "искусство", "игры", "авто"
-    ]
+    default_tags = read_tags()
     initialize_tags(default_tags)
 
     # запуск в фоне
