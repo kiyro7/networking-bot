@@ -23,5 +23,19 @@ services:
     volumes:
       - mongo-data:/data/db
 
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/app
+    env_file:
+      - .env
+    depends_on:
+      - bot
+    command: ["pytest", "-v"]
+    environment:
+      - PYTHONPATH=/app
+
 volumes:
   mongo-data:
