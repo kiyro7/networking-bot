@@ -5,5 +5,7 @@
 /bot/supervisord.log
 /bot/supervisord.pid
 /bot/__pycache__/
+/db_services/__pycache__/
+/document_schemas/__pycache__/
 /.pytest_cache/
 /staff/
