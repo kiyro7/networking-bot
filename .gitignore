@@ -8,4 +8,4 @@
 /db_services/__pycache__/
 /document_schemas/__pycache__/
 /.pytest_cache/
-/staff/
+/tests/__pycache__/
