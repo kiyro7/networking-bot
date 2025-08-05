@@ -1,3 +1,5 @@
+import json
+import os
 from datetime import datetime
 
 from . import users_collection, tags_collection, likes_collection
@@ -5,6 +7,7 @@ from document_schemas.user_schema import *
 from document_schemas.tags_schema import *
 from document_schemas.likes_schema import *
 from db_services.mongo_collections import TAGS_FILE_PATH
+from db_services.dump_files import *
 
 
 # Добавить или обновить пользователя
@@ -85,3 +88,30 @@ def save_profile_view_timestamp(viewer_id, viewed_id):
 def get_all_likes() -> list[dict]:
     likes = likes_collection.find({}, {"_id": 0})
     return list(likes)
+
+
+def export_data_to_files():
+    users = get_all_users()
+    tags = get_all_tags()
+    with open(USERS_BACKUP_FILE, "w", encoding="utf-8") as f:
+        json.dump(users, f, ensure_ascii=False, indent=4)
+    with open(TAGS_BACKUP_FILE, "w", encoding="utf-8") as f:
+        json.dump({TAGS_TAGS_FIELD: tags}, f, ensure_ascii=False, indent=4)
+    print("✅ Данные успешно сохранены в файлы.")
+
+
+def import_data_from_files():
+    # Загрузка пользователей
+    if os.path.exists(USERS_BACKUP_FILE):
+        with open(USERS_BACKUP_FILE, "r", encoding="utf-8") as f:
+            users = json.load(f)
+            for user in users:
+                save_user(user)
+        print(f"✅ Импортировано пользователей: {len(users)}")
+
+    # Загрузка тегов (только если коллекция пустая)
+    if os.path.exists(TAGS_BACKUP_FILE) and tags_collection.count_documents({}) == 0:
+        with open(TAGS_BACKUP_FILE, "r", encoding="utf-8") as f:
+            tags_data = json.load(f)
+            tags_collection.insert_one(tags_data)
+        print("✅ Теги импортированы из файла.")
