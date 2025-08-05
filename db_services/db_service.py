@@ -6,6 +6,7 @@ from . import users_collection, tags_collection, likes_collection, mutual_likes_
 from document_schemas.user_schema import *
 from document_schemas.tags_schema import *
 from document_schemas.likes_schema import *
+from document_schemas.mutual_likes_schema import *
 from db_services.mongo_collections import TAGS_FILE_PATH
 from db_services.dump_files import *
 
@@ -101,9 +102,9 @@ def save_likes(likes: list[dict]):
         print("⚠️ Нет лайков для сохранения.")
         return
 
-    # # Очистка существующих лайков
-    # likes_collection.delete_many({})
-    # print("🗑️ Предыдущие лайки удалены.")
+    # Очистка существующих лайков
+    likes_collection.delete_many({})
+    print("🗑️ Предыдущие лайки удалены.")
 
     # Преобразование timestamps обратно в datetime, если нужно
     for like in likes:
@@ -118,14 +119,20 @@ def export_data_to_files():
     users = get_all_users()
     tags = get_all_tags()
     likes = get_all_likes()
+    mutual_likes = get_all_mutual_likes()
     for like in likes:
-        like['timestamp'] = like['timestamp'].isoformat()
+        like[LIKES_TIMESTAMP_FIELD] = like[LIKES_TIMESTAMP_FIELD].isoformat()
+    for mutual_like in mutual_likes:
+        mutual_like[LIKES_TIMESTAMP_FIELD] = mutual_like[LIKES_TIMESTAMP_FIELD].isoformat()
+
     with open(TAGS_BACKUP_FILE, "w+", encoding="utf-8") as f:
         json.dump({TAGS_TAGS_FIELD: tags}, f, ensure_ascii=False, indent=4)
     with open(USERS_BACKUP_FILE, "w+", encoding="utf-8") as f:
         json.dump(users, f, ensure_ascii=False, indent=4)
     with open(LIKES_DUMP_FILE, "w+", encoding="utf-8") as f:
         json.dump(likes, f, ensure_ascii=False, indent=4)
+    with open(MUTUAL_LIKES_DUMP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(mutual_likes, f, ensure_ascii=False, indent=4)
     print("✅ Данные успешно сохранены в файлы.")
 
 
@@ -141,6 +148,11 @@ def import_data_from_files():
     if os.path.exists(USERS_BACKUP_FILE):
         with open(USERS_BACKUP_FILE, "r", encoding="utf-8") as f:
             users = json.load(f)
+
+            # Очистка существующих лайков
+            users_collection.delete_many({})
+            print("🗑️ Предыдущие пользователи удалены.")
+
             for user in users:
                 save_user(user)
         print(f"✅ Импортировано пользователей: {len(users)}")
@@ -149,10 +161,14 @@ def import_data_from_files():
     if os.path.exists(LIKES_DUMP_FILE):
         with open(LIKES_DUMP_FILE, "r", encoding="utf-8") as f:
             likes = json.load(f)
-            for like in likes:
-                like['timestamp'] = datetime.fromisoformat(like['timestamp'])
             save_likes(likes)
         print(f"✅ Импортировано лайков: {len(likes)}")
+
+    if os.path.exists(MUTUAL_LIKES_DUMP_FILE):
+        with open(MUTUAL_LIKES_DUMP_FILE, "r", encoding="utf-8") as f:
+            mutual_likes = json.load(f)
+            save_mutual_likes(mutual_likes)
+        print(f"✅ Импортировано взаимных лайков: {len(mutual_likes)}")
 
 
 def get_mutual_likes_list():
@@ -161,8 +177,8 @@ def get_mutual_likes_list():
     seen = set()
 
     for like in all_likes:
-        pair = (like["from_id"], like["to_id"])
-        reverse = (like["to_id"], like["from_id"])
+        pair = (like[LIKE_FROM_ID_FIELD], like[LIKES_TO_ID_FIELD])
+        reverse = (like[LIKES_TO_ID_FIELD], like[LIKE_FROM_ID_FIELD])
 
         if reverse in seen:
             mutual_pairs.add(tuple(sorted(pair)))  # Сортируем, чтобы не было дублей
@@ -180,19 +196,43 @@ def get_all_mutual_likes():
 def save_mutual_like(user1_id, user2_id):
     existing = mutual_likes_collection.find_one({
         "$or": [
-            {"user1_id": user1_id, "user2_id": user2_id},
-            {"user1_id": user2_id, "user2_id": user1_id}
+            {MUTUAL_LIKES_USER1_ID_FIELD: user1_id, MUTUAL_LIKES_USER2_ID_FIELD: user2_id},
+            {MUTUAL_LIKES_USER1_ID_FIELD: user2_id, MUTUAL_LIKES_USER2_ID_FIELD: user1_id}
         ]
     })
     if not existing:
         mutual_likes_collection.insert_one({
-            "user1_id": user1_id,
-            "user2_id": user2_id,
-            "timestamp": datetime.utcnow()
+            MUTUAL_LIKES_USER1_ID_FIELD: user1_id,
+            MUTUAL_LIKES_USER2_ID_FIELD: user2_id,
+            MUTUAL_LIKES_TIMESTAMP_FIELD: datetime.utcnow()
         })
 
 
 def get_mutual_likes_for_user(user_id):
     return list(mutual_likes_collection.find({
-        "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
+        "$or": [{MUTUAL_LIKES_USER1_ID_FIELD: user_id}, {MUTUAL_LIKES_USER2_ID_FIELD: user_id}]
     }))
+
+
+async def check_and_save_mutual_likes():
+    mutual_likes = get_mutual_likes_list()
+    for u1, u2 in mutual_likes:
+        save_mutual_like(u1, u2)
+
+
+def save_mutual_likes(mutual_likes: list[dict]):
+    if not mutual_likes:
+        print("⚠️ Нет взаимных лайков для сохранения.")
+        return
+
+    # Очистка существующих взаимных лайков
+    mutual_likes_collection.delete_many({})
+    print("🗑️ Предыдущие взаимные лайки удалены.")
+
+    # Преобразование timestamps обратно в datetime
+    for mutual_like in mutual_likes:
+        if isinstance(mutual_like.get(MUTUAL_LIKES_TIMESTAMP_FIELD), str):
+            mutual_like[MUTUAL_LIKES_TIMESTAMP_FIELD] = datetime.fromisoformat(mutual_like[MUTUAL_LIKES_TIMESTAMP_FIELD])
+
+    result = mutual_likes_collection.insert_many(mutual_likes)
+    print(f"✅ Сохранено взаимных лайков: {len(result.inserted_ids)}")

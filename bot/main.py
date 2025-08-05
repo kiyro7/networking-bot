@@ -22,107 +22,6 @@ app = FastAPI()
 telegram_app = None
 
 
-@app.get("/users", response_class=HTMLResponse)
-def get_users(request: Request):
-    # Проверим заголовки — если это XHR / API-запрос, вернем "голый JSON"
-    accept_header = request.headers.get("accept", "")
-    if "application/json" in accept_header:
-        return JSONResponse(content=get_all_users())
-
-    # Иначе отдадим HTML с JSON внутри и кастомным <title>
-    users = get_all_users()
-    json_data = json.dumps(users)
-    return HTMLResponse(content=f"""
-    <html>
-      <head>
-        <title>users</title>
-        <meta charset="utf-8" />
-      </head>
-      <body>
-        <pre>{json_data}</pre>
-      </body>
-    </html>
-    """)
-
-
-@app.get("/tags", response_class=HTMLResponse)
-def get_tags(request: Request):
-    accept_header = request.headers.get("accept", "")
-    if "application/json" in accept_header:
-        return JSONResponse(content={TAGS_TAGS_FIELD: get_all_tags()})
-    all_tags = get_all_tags()
-    json_data = json.dumps({TAGS_TAGS_FIELD: all_tags})
-    return HTMLResponse(content=f"""
-        <html>
-          <head>
-            <title>tags</title>
-            <meta charset="utf-8" />
-          </head>
-          <body>
-            <pre>{json_data}</pre>
-          </body>
-        </html>
-        """)
-
-
-def convert_likes_to_iso(likes):
-    for like in likes:
-        like['timestamp'] = like['timestamp'].isoformat()  # Преобразуем в ISO формат
-    return likes
-
-
-@app.get("/likes", response_class=HTMLResponse)
-def get_likes(request: Request):
-    accept_header = request.headers.get("accept", "")
-    likes = get_all_likes()
-    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
-
-    if "application/json" in accept_header:
-        return JSONResponse(content=likes)
-
-    json_data = json.dumps(likes)
-    return HTMLResponse(content=f"""
-        <html>
-          <head>
-            <title>likes</title>
-            <meta charset="utf-8" />
-          </head>
-          <body>
-            <pre>{json_data}</pre>
-          </body>
-        </html>
-        """)
-
-
-@app.get("/mutual_likes", response_class=HTMLResponse)
-def get_mutual_likes(request: Request):
-    accept_header = request.headers.get("accept", "")
-    likes = get_all_mutual_likes()
-    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
-
-    if "application/json" in accept_header:
-        return JSONResponse(content=likes)
-
-    json_data = json.dumps(likes)
-    return HTMLResponse(content=f"""
-            <html>
-              <head>
-                <title>mutual likes</title>
-                <meta charset="utf-8" />
-              </head>
-              <body>
-                <pre>{json_data}</pre>
-              </body>
-            </html>
-            """)
-
-
-async def check_and_save_mutual_likes():
-    mutual_likes = get_mutual_likes_list()
-    for u1, u2 in mutual_likes:
-        save_mutual_like(u1, u2)
-
-
 # Запуск Telegram-бота при старте FastAPI
 @app.on_event("startup")
 async def start_bot():
@@ -216,3 +115,98 @@ async def shutdown_bot():
     await telegram_app.updater.stop()
     await telegram_app.stop()
     await telegram_app.shutdown()
+
+
+@app.get("/users", response_class=HTMLResponse)
+def get_users(request: Request):
+    # Проверим заголовки — если это XHR / API-запрос, вернем "голый JSON"
+    accept_header = request.headers.get("accept", "")
+    if "application/json" in accept_header:
+        return JSONResponse(content=get_all_users())
+
+    # Иначе отдадим HTML с JSON внутри и кастомным <title>
+    users = get_all_users()
+    json_data = json.dumps(users)
+    return HTMLResponse(content=f"""
+    <html>
+      <head>
+        <title>users</title>
+        <meta charset="utf-8" />
+      </head>
+      <body>
+        <pre>{json_data}</pre>
+      </body>
+    </html>
+    """)
+
+
+@app.get("/tags", response_class=HTMLResponse)
+def get_tags(request: Request):
+    accept_header = request.headers.get("accept", "")
+    if "application/json" in accept_header:
+        return JSONResponse(content={TAGS_TAGS_FIELD: get_all_tags()})
+    all_tags = get_all_tags()
+    json_data = json.dumps({TAGS_TAGS_FIELD: all_tags})
+    return HTMLResponse(content=f"""
+        <html>
+          <head>
+            <title>tags</title>
+            <meta charset="utf-8" />
+          </head>
+          <body>
+            <pre>{json_data}</pre>
+          </body>
+        </html>
+        """)
+
+
+def convert_likes_to_iso(likes):
+    for like in likes:
+        like['timestamp'] = like['timestamp'].isoformat()  # Преобразуем в ISO формат
+    return likes
+
+
+@app.get("/likes", response_class=HTMLResponse)
+def get_likes(request: Request):
+    accept_header = request.headers.get("accept", "")
+    likes = get_all_likes()
+    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=likes)
+
+    json_data = json.dumps(likes)
+    return HTMLResponse(content=f"""
+        <html>
+          <head>
+            <title>likes</title>
+            <meta charset="utf-8" />
+          </head>
+          <body>
+            <pre>{json_data}</pre>
+          </body>
+        </html>
+        """)
+
+
+@app.get("/mutual_likes", response_class=HTMLResponse)
+def get_mutual_likes(request: Request):
+    accept_header = request.headers.get("accept", "")
+    likes = get_all_mutual_likes()
+    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=likes)
+
+    json_data = json.dumps(likes)
+    return HTMLResponse(content=f"""
+            <html>
+              <head>
+                <title>mutual likes</title>
+                <meta charset="utf-8" />
+              </head>
+              <body>
+                <pre>{json_data}</pre>
+              </body>
+            </html>
+            """)

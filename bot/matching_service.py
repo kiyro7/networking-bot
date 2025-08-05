@@ -11,6 +11,7 @@ from bot.registration_service import cancel, start, get_main_keyboard
 from bot.protected_handlers import *
 from document_schemas.likes_schema import *
 from document_schemas.user_schema import *
+from document_schemas.mutual_likes_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
 
@@ -125,15 +126,15 @@ async def start_viewing_mutual_likes(update: Update, context: ContextTypes.DEFAU
         other_id = like["user1_id"] if like["user2_id"] == user_id else like["user2_id"]
         other_ids.append(other_id)
 
-    context.user_data["mutual_likes_list"] = other_ids
-    context.user_data["mutual_likes_index"] = 0
+    context.user_data[FIELD_MUTUAL_LIKES_LIST] = other_ids
+    context.user_data[FIELD_MUTUAL_LIKES_INDEX] = 0
 
     return await show_next_mutual_like(update, context)
 
 
 async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    users = context.user_data.get("mutual_likes_list", [])
-    index = context.user_data.get("mutual_likes_index", 0)
+    users = context.user_data.get(FIELD_MUTUAL_LIKES_LIST, [])
+    index = context.user_data.get(FIELD_MUTUAL_LIKES_INDEX, 0)
 
     if index >= len(users):
         await update.message.reply_text("Нет новых взаимных симпатий.", reply_markup=get_main_keyboard(True))
@@ -142,17 +143,17 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
     target_id = users[index]
     user_data = get_user_by_id(target_id)
     if not user_data:
-        context.user_data["mutual_likes_index"] += 1
+        context.user_data[FIELD_MUTUAL_LIKES_INDEX] += 1
         return await show_next_mutual_like(update, context)
 
-    context.user_data["mutual_likes_index"] += 1
+    context.user_data[FIELD_MUTUAL_LIKES_INDEX] += 1
 
     text = get_user_profile_text(user_data)
     if user_data.get("username"):
         text += f"\n\nTelegram: @{user_data['username']}"
 
     keyboard = ReplyKeyboardMarkup([
-        ["⏭ Далее", "🔙 В меню"]
+        [BTN_VIEW_NEXT_MATCH, BTN_BACK_TO_MENU]
     ], resize_keyboard=True)
 
     await update.message.reply_text(text, reply_markup=keyboard)
@@ -162,9 +163,9 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
 async def handle_mutual_likes_navigation(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
 
-    if text == "⏭ Далее":
+    if text == BTN_VIEW_NEXT_MATCH:
         return await show_next_mutual_like(update, context)
-    elif text == "🔙 В меню":
+    elif text == BTN_BACK_TO_MENU:
         await update.message.reply_text("Вы вернулись в меню.", reply_markup=get_main_keyboard(True))
         return ConversationHandler.END
     else:
