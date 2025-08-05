@@ -80,3 +80,8 @@ def save_profile_view_timestamp(viewer_id, viewed_id):
         {USER_ID_FIELD: viewer_id},
         {"$set": {f"{USER_VIEWED_PROFILES_FIELD}.{viewed_id}": datetime.utcnow().isoformat()}}
     )
+
+
+def get_all_likes() -> list[dict]:
+    likes = likes_collection.find({}, {"_id": 0})
+    return list(likes)

@@ -5,6 +5,7 @@
 - тг бот
 - просмотр пользователей: `http://localhost:8000/users`
 - просмотр тегов: `http://127.0.0.1:8000/tags`
+- просмотр лайков: `http://127.0.0.1:8000/likes`
 - запуск тестов: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`
 - ручной просмотр содержимого бд:
   - `docker exec -it networking-bot-mongo-1 mongosh`
@@ -18,6 +19,7 @@
 - Telegram bot
 - view users: `http://localhost:8000/users`
 - view tags: `http://127.0.0.1:8000/tags`
+- view likes: `http://127.0.0.1:8000/likes`
 - run tests: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`
 - manual view of the database contents:
   - `docker exec -it networking-bot-mongo-1 mongosh`
