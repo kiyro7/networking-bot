@@ -43,7 +43,7 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif text == BTN_START:
         return await start(update, context)
     elif text == BTN_SKIP:
-        current_state = context.user_data.get(FLD_CURRENT_STATE)
+        current_state = context.user_data.get(FIELD_CURRENT_STATE)
         if current_state == AGE:
             return await skip_age(update, context)
         elif current_state == OCCUPATION:

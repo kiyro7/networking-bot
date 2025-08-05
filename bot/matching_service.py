@@ -1,0 +1,114 @@
+from datetime import datetime, timedelta
+import random
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import ConversationHandler, CallbackQueryHandler, ContextTypes, MessageHandler, filters
+
+from db_services.db_service import get_user_by_id, get_all_users, save_like, get_likes_for_user, save_profile_view_timestamp
+from bot.registration_service import get_user_by_id, get_user_profile_text
+from bot.user_buttons import *
+from bot.bot_buttons import *
+from bot.registration_service import cancel, start
+from bot.protected_handlers import *
+from document_schemas.likes_schema import *
+from document_schemas.user_schema import *
+from bot.user_buttons import *
+from bot.user_data_fields import *
+
+REPEAT_INTERVAL_MINUTES = 30
+SHOWING_PROFILE = range(1)
+
+
+def get_sorted_profiles_for_user(current_user):
+    all_users = get_all_users()
+    current_user_id = current_user[USER_ID_FIELD]
+
+    likes_received = get_likes_for_user(current_user_id)
+    liked_you_ids = {like[LIKE_FROM_ID_FIELD] for like in likes_received}
+
+    shown_profiles = current_user.get(USER_VIEWED_PROFILES_FIELD, {})
+
+    eligible_profiles = []
+    for user in all_users:
+        user_id = user[USER_ID_FIELD]
+        if user_id == current_user_id:
+            continue
+        last_viewed = shown_profiles.get(str(user_id))
+        if last_viewed:
+            last_time = datetime.fromisoformat(last_viewed)
+            if datetime.utcnow() - last_time < timedelta(minutes=REPEAT_INTERVAL_MINUTES):
+                continue
+        eligible_profiles.append(user)
+
+    liked_you_profiles = [u for u in eligible_profiles if u[USER_ID_FIELD] in liked_you_ids]
+    other_profiles = [u for u in eligible_profiles if u[USER_ID_FIELD] not in liked_you_ids]
+
+    random.shuffle(liked_you_profiles)
+    random.shuffle(other_profiles)
+
+    return liked_you_profiles + other_profiles
+
+
+def update_profile_view_timestamp(viewer_id, viewed_id):
+    save_profile_view_timestamp(viewer_id, viewed_id)
+
+
+def like_user(from_user_id, to_user_id):
+    save_like(from_user_id, to_user_id)
+
+
+async def start_matching(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    user = get_user_by_id(user_id)
+    await context.bot.send_message(chat_id=user_id, text="Поиск начат! Ищем подходящие профили...")
+    context.user_data[FIELD_USER_MATCHES] = get_sorted_profiles_for_user(user)
+    context.user_data[FIELD_CURRENT_MATCH_INDEX] = 0
+    return await show_next_profile(update, context)
+
+
+async def show_next_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    matches = context.user_data.get(FIELD_USER_MATCHES, [])
+    index = context.user_data.get(FIELD_CURRENT_MATCH_INDEX, 0)
+
+    if index >= len(matches):
+        if update.callback_query:
+            await update.callback_query.message.reply_text("Больше анкет пока нет.")
+        else:
+            await update.message.reply_text("Больше анкет пока нет.")
+        return ConversationHandler.END
+
+    match = matches[index]
+    context.user_data[FIELD_CURRENT_MATCH_ID] = match[USER_ID_FIELD]
+    update_profile_view_timestamp(update.effective_user.id, match[USER_ID_FIELD])
+    context.user_data[FIELD_CURRENT_MATCH_INDEX] = index + 1
+
+    text = get_user_profile_text(match)
+    keyboard = InlineKeyboardMarkup([
+        [InlineKeyboardButton(BTN_LIKE_PERSON, callback_data=BTN_LIKE_MATCH)],
+        [InlineKeyboardButton(BTN_SKIP_PERSON, callback_data=BTN_SKIP_MATCH)],
+        [InlineKeyboardButton(BTN_BACK_FROM_MATCHING_SEARCH, callback_data=BTN_BACK_FROM_MATCHING)]
+    ])
+
+    if update.callback_query:
+        await update.callback_query.message.reply_text(text, reply_markup=keyboard)
+    else:
+        await update.message.reply_text(text, reply_markup=keyboard)
+
+    return SHOWING_PROFILE
+
+
+async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    action = query.data
+
+    if action == BTN_LIKE_MATCH:
+        from_id = update.effective_user.id
+        to_id = context.user_data[FIELD_CURRENT_MATCH_ID]
+        like_user(from_id, to_id)
+        await query.message.reply_text("Лайк отправлен!")
+        return await show_next_profile(update, context)
+    elif action == BTN_SKIP_MATCH:
+        return await show_next_profile(update, context)
+    elif action == BTN_BACK_FROM_MATCHING:
+        await query.message.reply_text("Вы вернулись в меню.")
+        return ConversationHandler.END

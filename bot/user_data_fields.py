@@ -1,4 +1,10 @@
-FLD_CURRENT_STATE = "current_state"
-FLD_REGISTRATION = "registration"
-FLD_SELECTED_TAGS = "selected_tags"
-FLD_TAG_PAGE = "tag_page"
+# регистрация
+FIELD_CURRENT_STATE = "current_state"
+FIELD_REGISTRATION = "registration"
+FIELD_SELECTED_TAGS = "selected_tags"
+FIELD_TAG_PAGE = "tag_page"
+
+# поиск метчей
+FIELD_USER_MATCHES = "matches"
+FIELD_CURRENT_MATCH_INDEX = "current_match_index"
+FIELD_CURRENT_MATCH_ID = "current_match_id"

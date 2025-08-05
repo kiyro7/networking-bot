@@ -1,9 +1,11 @@
 import json
 import os
+from datetime import datetime
 
-from . import users_collection, tags_collection
+from . import users_collection, tags_collection, likes_collection
 from document_schemas.user_schema import *
 from document_schemas.tags_schema import *
+from document_schemas.likes_schema import *
 from db_services.mongo_collections import TAGS_FILE_PATH
 from db_services.dump_files import *
 
@@ -62,6 +64,30 @@ def read_tags():
             return [x.strip() for x in tags_file]
     except Exception as e:
         raise Exception(f"Failed reading tags.txt file: {e}")
+
+
+def save_like(from_user_id, to_user_id):
+    likes_collection.insert_one({
+        LIKE_FROM_ID_FIELD: from_user_id,
+        LIKES_TO_ID_FIELD: to_user_id,
+        LIKES_TIMESTAMP_FIELD: datetime.utcnow()
+    })
+
+
+def get_likes_for_user(user_id):
+    return list(likes_collection.find({LIKES_TO_ID_FIELD: user_id}))
+
+
+def save_profile_view_timestamp(viewer_id, viewed_id):
+    users_collection.update_one(
+        {USER_ID_FIELD: viewer_id},
+        {"$set": {f"{USER_VIEWED_PROFILES_FIELD}.{viewed_id}": datetime.utcnow().isoformat()}}
+    )
+
+
+def get_all_likes() -> list[dict]:
+    likes = likes_collection.find({}, {"_id": 0})
+    return list(likes)
 
 
 def export_data_to_files():
