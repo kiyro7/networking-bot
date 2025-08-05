@@ -14,7 +14,7 @@ from document_schemas.user_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
 
-REPEAT_INTERVAL_MINUTES = 30
+REPEAT_INTERVAL_MINUTES = 0.1
 SHOWING_PROFILE, = range(1)
 VIEWING_MUTUALS, = range(1)
 
@@ -85,8 +85,7 @@ async def show_next_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = get_user_profile_text(match)
     keyboard = InlineKeyboardMarkup([
         [InlineKeyboardButton(BTN_LIKE_PERSON, callback_data=BTN_LIKE_MATCH)],
-        [InlineKeyboardButton(BTN_SKIP_PERSON, callback_data=BTN_SKIP_MATCH)],
-        [InlineKeyboardButton(BTN_BACK_FROM_MATCHING_SEARCH, callback_data=BTN_BACK_FROM_MATCHING)]
+        [InlineKeyboardButton(BTN_SKIP_PERSON, callback_data=BTN_SKIP_MATCH)]
     ])
 
     if update.callback_query:

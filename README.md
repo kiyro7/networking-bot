@@ -13,7 +13,8 @@
   - `show collections`
 
 # Выкат в прод:
-- поменять интервал поиска метчей в main.py 
+- поменять интервал поиска метчей (`scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)`) в `bot/main.py`
+- поменять `REPEAT_INTERVAL_MINUTES` в `bot/matching_service.py`
 
 # Launch
 `docker-compose up`

@@ -67,11 +67,17 @@ def read_tags():
 
 
 def save_like(from_user_id, to_user_id):
-    likes_collection.insert_one({
+    existing_like = likes_collection.find_one({
         LIKE_FROM_ID_FIELD: from_user_id,
-        LIKES_TO_ID_FIELD: to_user_id,
-        LIKES_TIMESTAMP_FIELD: datetime.utcnow()
+        LIKES_TO_ID_FIELD: to_user_id
     })
+
+    if not existing_like:
+        likes_collection.insert_one({
+            LIKE_FROM_ID_FIELD: from_user_id,
+            LIKES_TO_ID_FIELD: to_user_id,
+            LIKES_TIMESTAMP_FIELD: datetime.utcnow()
+        })
 
 
 def get_likes_for_user(user_id):
@@ -149,7 +155,7 @@ def import_data_from_files():
         print(f"✅ Импортировано лайков: {len(likes)}")
 
 
-def get_mutual_likes():
+def get_mutual_likes_list():
     all_likes = list(likes_collection.find({}))
     mutual_pairs = set()
     seen = set()
@@ -166,6 +172,11 @@ def get_mutual_likes():
     return list(mutual_pairs)
 
 
+def get_all_mutual_likes():
+    all_mutual_likes = list(mutual_likes_collection.find({}, {"_id": 0}))
+    return all_mutual_likes
+
+
 def save_mutual_like(user1_id, user2_id):
     existing = mutual_likes_collection.find_one({
         "$or": [
@@ -177,7 +188,7 @@ def save_mutual_like(user1_id, user2_id):
         mutual_likes_collection.insert_one({
             "user1_id": user1_id,
             "user2_id": user2_id,
-            "created_at": datetime.utcnow()
+            "timestamp": datetime.utcnow()
         })
 
 
