@@ -12,6 +12,7 @@ from bot.bot import *
 from bot.user_buttons import *
 from document_schemas.tags_schema import *
 from bot.protected_handlers import *
+from bot.matching_service import *
 
 # FastAPI-приложение
 app = FastAPI()
@@ -39,7 +40,7 @@ async def start_bot():
     global telegram_app
     telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
-    conv_handler = ProtectedConversationHandler(
+    registration_handler = ProtectedConversationHandler(
         entry_points=[
                 ProtectedCommandHandler(BTN_REGISTER_BOT, register),
                 ProtectedMessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register),
@@ -68,7 +69,21 @@ async def start_bot():
         ]
     )
 
-    telegram_app.add_handler(conv_handler)
+    matching_handler = ProtectedConversationHandler(
+        entry_points=[ProtectedMessageHandler(filters.Regex(f"^{BTN_FIND_PERSON}$"), start_matching)],
+        states={
+            SHOWING_PROFILE: [
+                ProtectedCallbackQueryHandler(handle_match_action),
+            ],
+        },
+        fallbacks=[
+            ProtectedCommandHandler(BTN_CANCEL_BOT, cancel),
+            ProtectedCommandHandler(BTN_START_BOT, start)
+        ]
+    )
+
+    telegram_app.add_handler(registration_handler)
+    telegram_app.add_handler(matching_handler)
     telegram_app.add_handler(ProtectedCommandHandler(BTN_START_BOT, start))
     telegram_app.add_handler(ProtectedCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))

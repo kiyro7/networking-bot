@@ -11,3 +11,4 @@ _db = _client[os.getenv("MONGO_CLIENT")]
 
 users_collection = _db[USERS_COLLECTION]
 tags_collection = _db[TAGS_COLLECTION]
+likes_collection = _db[LIKES_COLLECTION]

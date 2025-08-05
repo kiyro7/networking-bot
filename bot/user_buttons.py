@@ -14,6 +14,13 @@ BTN_TAG_NEXT = "➡️Вперёд"
 BTN_TAG_PREV = "⬅️Назад"
 
 
+# Кнопки matching сервиса
+BTN_FIND_PERSON = "🔍 Найти человека"
+BTN_LIKE_PERSON = "❤️ Лайк"
+BTN_SKIP_PERSON = "⏭ Пропустить"
+BTN_BACK_FROM_MATCHING_SEARCH = "🔙 Назад"
+
+
 # Автоматическая сборка всех кнопок
 def get_all_buttons():
     return {
