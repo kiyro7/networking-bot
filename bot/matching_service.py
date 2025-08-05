@@ -15,7 +15,7 @@ from bot.user_buttons import *
 from bot.user_data_fields import *
 
 REPEAT_INTERVAL_MINUTES = 30
-SHOWING_PROFILE = range(1)
+SHOWING_PROFILE, = range(1)
 
 
 def get_sorted_profiles_for_user(current_user):
@@ -109,6 +109,8 @@ async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE
         return await show_next_profile(update, context)
     elif action == BTN_SKIP_MATCH:
         return await show_next_profile(update, context)
-    elif action == BTN_BACK_FROM_MATCHING:
+    elif action == BTN_BACK_FROM_MATCHING_SEARCH:
         await query.message.reply_text("Вы вернулись в меню.")
         return ConversationHandler.END
+    await query.message.reply_text("Неизвестное действие.")
+    return SHOWING_PROFILE
