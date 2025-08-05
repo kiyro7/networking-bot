@@ -19,6 +19,7 @@ BTN_FIND_PERSON = "🔍 Найти человека"
 BTN_LIKE_PERSON = "❤️ Лайк"
 BTN_SKIP_PERSON = "⏭ Пропустить"
 BTN_BACK_FROM_MATCHING_SEARCH = "🔙 Назад"
+BTN_VIEW_MUTUAL_LIKES = "💞 Взаимные симпатии"
 
 
 # Автоматическая сборка всех кнопок

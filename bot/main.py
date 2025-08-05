@@ -38,6 +38,12 @@ def get_users():
     return all_likes
 
 
+async def check_and_save_mutual_likes():
+    mutual_likes = get_mutual_likes()
+    for u1, u2 in mutual_likes:
+        save_mutual_like(u1, u2)
+
+
 # Запуск Telegram-бота при старте FastAPI
 @app.on_event("startup")
 async def start_bot():
@@ -94,11 +100,29 @@ async def start_bot():
         ]
     )
 
+    mutual_likes_handler = ProtectedConversationHandler(
+        entry_points=[ProtectedMessageHandler(filters.Regex(f"^{BTN_VIEW_MUTUAL_LIKES}$"), start_viewing_mutual_likes)],
+        states={
+            VIEWING_MUTUALS: [
+                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_mutual_likes_navigation)
+            ],
+        },
+        fallbacks=[
+            ProtectedCommandHandler(BTN_CANCEL_BOT, cancel),
+            ProtectedCommandHandler(BTN_START_BOT, start)
+        ]
+    )
+
     telegram_app.add_handler(registration_handler)
     telegram_app.add_handler(matching_handler)
+    telegram_app.add_handler(mutual_likes_handler)
     telegram_app.add_handler(ProtectedCommandHandler(BTN_START_BOT, start))
     telegram_app.add_handler(ProtectedCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
+
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)  # todo: в проде поменять на пару (десятков?) минут
+    scheduler.start()
 
     # запуск в фоне
     await telegram_app.initialize()

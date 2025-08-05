@@ -12,6 +12,9 @@
   - `use tg_networking_bot`
   - `show collections`
 
+# Выкат в прод:
+- поменять интервал поиска метчей в main.py 
+
 # Launch
 `docker-compose up`
 

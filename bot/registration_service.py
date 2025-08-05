@@ -34,7 +34,7 @@ def get_main_keyboard(user_registered: bool) -> ReplyKeyboardMarkup:
     else:
         buttons.append([KeyboardButton(BTN_PROFILE)])
         buttons.append([KeyboardButton(BTN_MY_FORM), KeyboardButton(BTN_REDO_FORM)])
-        buttons.append([KeyboardButton(BTN_FIND_PERSON)])
+        buttons.append([KeyboardButton(BTN_FIND_PERSON), KeyboardButton(BTN_VIEW_MUTUAL_LIKES)])
     return ReplyKeyboardMarkup(buttons, resize_keyboard=True)
 
 

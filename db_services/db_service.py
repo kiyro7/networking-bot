@@ -2,7 +2,7 @@ import json
 import os
 from datetime import datetime
 
-from . import users_collection, tags_collection, likes_collection
+from . import users_collection, tags_collection, likes_collection, mutual_likes_collection
 from document_schemas.user_schema import *
 from document_schemas.tags_schema import *
 from document_schemas.likes_schema import *
@@ -112,6 +112,8 @@ def export_data_to_files():
     users = get_all_users()
     tags = get_all_tags()
     likes = get_all_likes()
+    for like in likes:
+        like['timestamp'] = like['timestamp'].isoformat()
     with open(TAGS_BACKUP_FILE, "w+", encoding="utf-8") as f:
         json.dump({TAGS_TAGS_FIELD: tags}, f, ensure_ascii=False, indent=4)
     with open(USERS_BACKUP_FILE, "w+", encoding="utf-8") as f:
@@ -141,5 +143,45 @@ def import_data_from_files():
     if os.path.exists(LIKES_DUMP_FILE):
         with open(LIKES_DUMP_FILE, "r", encoding="utf-8") as f:
             likes = json.load(f)
+            for like in likes:
+                like['timestamp'] = datetime.fromisoformat(like['timestamp'])
             save_likes(likes)
         print(f"✅ Импортировано лайков: {len(likes)}")
+
+
+def get_mutual_likes():
+    all_likes = list(likes_collection.find({}))
+    mutual_pairs = set()
+    seen = set()
+
+    for like in all_likes:
+        pair = (like["from_id"], like["to_id"])
+        reverse = (like["to_id"], like["from_id"])
+
+        if reverse in seen:
+            mutual_pairs.add(tuple(sorted(pair)))  # Сортируем, чтобы не было дублей
+        else:
+            seen.add(pair)
+
+    return list(mutual_pairs)
+
+
+def save_mutual_like(user1_id, user2_id):
+    existing = mutual_likes_collection.find_one({
+        "$or": [
+            {"user1_id": user1_id, "user2_id": user2_id},
+            {"user1_id": user2_id, "user2_id": user1_id}
+        ]
+    })
+    if not existing:
+        mutual_likes_collection.insert_one({
+            "user1_id": user1_id,
+            "user2_id": user2_id,
+            "created_at": datetime.utcnow()
+        })
+
+
+def get_mutual_likes_for_user(user_id):
+    return list(mutual_likes_collection.find({
+        "$or": [{"user1_id": user_id}, {"user2_id": user_id}]
+    }))
