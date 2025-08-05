@@ -7,7 +7,7 @@ from functools import wraps
 from telegram import Update
 from telegram.ext import ContextTypes
 
-from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database, read_tags
+from db_services.db_service import get_all_tags, get_all_users, initialize_tags, reset_database, read_tags, get_all_likes
 from bot.bot import *
 from bot.user_buttons import *
 from document_schemas.tags_schema import *
@@ -28,8 +28,14 @@ def get_users():
 
 @app.get("/tags")
 def get_users():
-    tags = get_all_tags()
-    return {TAGS_TAGS_FIELD: tags}
+    all_tags = get_all_tags()
+    return {TAGS_TAGS_FIELD: all_tags}
+
+
+@app.get("/likes")
+def get_users():
+    all_likes = get_all_likes()
+    return all_likes
 
 
 # Запуск Telegram-бота при старте FastAPI
