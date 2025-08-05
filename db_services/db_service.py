@@ -90,17 +90,45 @@ def get_all_likes() -> list[dict]:
     return list(likes)
 
 
+def save_likes(likes: list[dict]):
+    if not likes:
+        print("⚠️ Нет лайков для сохранения.")
+        return
+
+    # # Очистка существующих лайков
+    # likes_collection.delete_many({})
+    # print("🗑️ Предыдущие лайки удалены.")
+
+    # Преобразование timestamps обратно в datetime, если нужно
+    for like in likes:
+        if isinstance(like.get(LIKES_TIMESTAMP_FIELD), str):
+            like[LIKES_TIMESTAMP_FIELD] = datetime.fromisoformat(like[LIKES_TIMESTAMP_FIELD])
+
+    result = likes_collection.insert_many(likes)
+    print(f"✅ Сохранено лайков: {len(result.inserted_ids)}")
+
+
 def export_data_to_files():
     users = get_all_users()
     tags = get_all_tags()
-    with open(USERS_BACKUP_FILE, "w", encoding="utf-8") as f:
-        json.dump(users, f, ensure_ascii=False, indent=4)
-    with open(TAGS_BACKUP_FILE, "w", encoding="utf-8") as f:
+    likes = get_all_likes()
+    with open(TAGS_BACKUP_FILE, "w+", encoding="utf-8") as f:
         json.dump({TAGS_TAGS_FIELD: tags}, f, ensure_ascii=False, indent=4)
+    with open(USERS_BACKUP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(users, f, ensure_ascii=False, indent=4)
+    with open(LIKES_DUMP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(likes, f, ensure_ascii=False, indent=4)
     print("✅ Данные успешно сохранены в файлы.")
 
 
 def import_data_from_files():
+    # Загрузка тегов (только если коллекция пустая)
+    if os.path.exists(TAGS_BACKUP_FILE) and tags_collection.count_documents({}) == 0:
+        with open(TAGS_BACKUP_FILE, "r", encoding="utf-8") as f:
+            tags_data = json.load(f)
+            tags_collection.insert_one(tags_data)
+        print("✅ Теги импортированы из файла.")
+
     # Загрузка пользователей
     if os.path.exists(USERS_BACKUP_FILE):
         with open(USERS_BACKUP_FILE, "r", encoding="utf-8") as f:
@@ -109,9 +137,9 @@ def import_data_from_files():
                 save_user(user)
         print(f"✅ Импортировано пользователей: {len(users)}")
 
-    # Загрузка тегов (только если коллекция пустая)
-    if os.path.exists(TAGS_BACKUP_FILE) and tags_collection.count_documents({}) == 0:
-        with open(TAGS_BACKUP_FILE, "r", encoding="utf-8") as f:
-            tags_data = json.load(f)
-            tags_collection.insert_one(tags_data)
-        print("✅ Теги импортированы из файла.")
+    # Загрузка лайков
+    if os.path.exists(LIKES_DUMP_FILE):
+        with open(LIKES_DUMP_FILE, "r", encoding="utf-8") as f:
+            likes = json.load(f)
+            save_likes(likes)
+        print(f"✅ Импортировано лайков: {len(likes)}")
