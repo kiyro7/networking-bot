@@ -48,3 +48,10 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
             return await skip_age(update, context)
         elif current_state == OCCUPATION:
             return await skip_occupation(update, context)
+    else:
+        user_id = update.effective_user.id
+        user_data = get_user_by_id(user_id)
+
+        reply_markup = get_main_keyboard(user_registered=bool(user_data))
+
+        return await update.message.reply_text("Недопонял тебя", reply_markup=reply_markup)
