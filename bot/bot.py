@@ -10,6 +10,7 @@ from telegram.ext import (
 
 from bot.registration_service import *
 from document_schemas.tags_schema import *
+from bot.matching_service import *
 
 
 async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -52,6 +53,8 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
             return await skip_occupation(update, context)
     elif text == BTN_VIEW_MUTUAL_LIKES:
         return await start_viewing_mutual_likes(update, context)
+    elif text == BTN_FIND_PERSON:
+        return await start_matching(update, context)
     else:
         user_id = update.effective_user.id
         user_data = get_user_by_id(user_id)
