@@ -11,6 +11,7 @@ from telegram.ext import (
 from bot.registration_service import *
 from document_schemas.tags_schema import *
 from bot.matching_service import *
+from bot.messages import *
 
 
 async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -61,4 +62,4 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
 
         reply_markup = get_main_keyboard(user_registered=bool(user_data))
 
-        return await update.message.reply_text("Недопонял тебя", reply_markup=reply_markup)
+        return await update.message.reply_text(UNKNOWN_COMMAND, reply_markup=reply_markup)

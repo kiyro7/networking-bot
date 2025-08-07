@@ -28,3 +28,4 @@ NO_USERNAME_MESSAGE = "⛔ Установи username в Telegram чтобы пр
 
 # главное меню
 PROFILE_MESSAGE = "📄 Профиль (в разработке)"
+UNKNOWN_COMMAND = "Недопонял тебя"
