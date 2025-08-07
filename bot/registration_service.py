@@ -215,7 +215,7 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
         await send_tags_page(update, context, context.user_data[FIELD_TAG_PAGE] - 1)
     elif data == BTN_TAG_DONE_BOT:
         registration_data = context.user_data[FIELD_REGISTRATION]
-        registration_data["tags"] = context.user_data.get(FIELD_SELECTED_TAGS, [])
+        registration_data[USER_INTERESTS_FIELD] = context.user_data.get(FIELD_SELECTED_TAGS, [])
         await query.message.delete()
         await context.bot.send_message(
             chat_id=query.from_user.id,
@@ -251,7 +251,6 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return result
     context.user_data[FIELD_REGISTRATION][USER_BIO_FIELD] = update.message.text
     registration_data = context.user_data[FIELD_REGISTRATION]
-    registration_data[USER_INTERESTS_FIELD] = context.user_data.get(FIELD_SELECTED_TAGS, [])
     save_user(registration_data)
 
     profile_text = get_user_profile_text(registration_data)
