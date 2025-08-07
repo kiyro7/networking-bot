@@ -30,12 +30,14 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
         user_data = get_user_by_id(user_id)
         if user_data:
             profile_text = get_user_profile_text(user_data)
-            markup = get_main_keyboard(user_registered=True)
+            markup = get_main_keyboard(user_registered=True, user_views_form=True)
             return await update.message.reply_text(profile_text, reply_markup=markup)
         else:
             return await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
     elif text == BTN_REDO_FORM:
         return await register(update, context)
+    elif text == BTN_RETURN_FROM_FORM:
+        return await profile(update, context)
     elif text == BTN_PROFILE:
         return await profile(update, context)
     elif text == BTN_CANCEL:
