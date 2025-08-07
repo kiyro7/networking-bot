@@ -10,6 +10,10 @@ from bot.bot import (
     occupation_received, skip_occupation,
     goal_received, bio_received, cancel, start, handle_tag_selection
 )
+from bot.registration_service import NAME, AGE, OCCUPATION, TAGS, GOAL, BIO
+from bot.user_buttons import *
+from bot.user_data_fields import *
+from document_schemas.user_schema import *
 
 load_dotenv()
 
@@ -55,12 +59,12 @@ async def test_cancel_on_name():
     context = build_context()
     await register(update, context)
 
-    cancel_update = build_update("❌ Отмена")
-    context.user_data["current_state"] = 0  # NAME
+    cancel_update = build_update(BTN_CANCEL)
+    context.user_data[FIELD_CURRENT_STATE] = NAME
     result = await cancel(cancel_update, context)
 
     assert result is not None
-    assert "current_state" not in context.user_data
+    assert FIELD_CURRENT_STATE not in context.user_data
 
 
 @pytest.mark.asyncio
@@ -75,12 +79,12 @@ async def test_cancel_on_age():
     await name_received(name_update, context)
 
     # Отмена на шаге возраста
-    cancel_update = build_update("❌ Отмена")
-    context.user_data["current_state"] = 1  # AGE
+    cancel_update = build_update(BTN_CANCEL)
+    context.user_data[FIELD_CURRENT_STATE] = AGE
     result = await cancel(cancel_update, context)
 
     assert result is not None
-    assert "current_state" not in context.user_data
+    assert FIELD_CURRENT_STATE not in context.user_data
 
 
 @pytest.mark.asyncio
@@ -92,11 +96,11 @@ async def test_skip_age_continue_registration():
     name_update = build_update("Мария")
     await name_received(name_update, context)
 
-    skip_update = build_update("⏭ Пропустить")
+    skip_update = build_update(BTN_SKIP)
     result = await skip_age(skip_update, context)
 
-    assert result == 2  # OCCUPATION
-    assert context.user_data["registration"]["age"] is None
+    assert result == OCCUPATION
+    assert context.user_data[FIELD_REGISTRATION][USER_AGE_FIELD] is None
 
 
 @pytest.mark.asyncio
@@ -110,18 +114,18 @@ async def test_age_invalid_input_then_valid():
     # Некорректный возраст
     bad_age = build_update("двадцать")
     res1 = await age_received(bad_age, context)
-    assert res1 == 1  # Остались на AGE
+    assert res1 == AGE
 
     # Число вне диапазона
     out_of_range = build_update("150")
     res2 = await age_received(out_of_range, context)
-    assert res2 == 1
+    assert res2 == AGE
 
     # Корректный возраст
     good_age = build_update("25")
     res3 = await age_received(good_age, context)
-    assert res3 == 2  # OCCUPATION
-    assert context.user_data["registration"]["age"] == 25
+    assert res3 == OCCUPATION
+    assert context.user_data[FIELD_REGISTRATION][USER_AGE_FIELD] == 25
 
 
 @pytest.mark.asyncio
@@ -133,11 +137,11 @@ async def test_skip_occupation_and_continue():
     await name_received(build_update("Оля"), context)
     await age_received(build_update("30"), context)
 
-    skip_occ = build_update("⏭ Пропустить")
+    skip_occ = build_update(BTN_SKIP)
     result = await skip_occupation(skip_occ, context)
 
-    assert result == 3  # TAGS
-    assert context.user_data["registration"]["occupation"] is None
+    assert result == TAGS
+    assert context.user_data[FIELD_REGISTRATION][USER_OCCUPATION_FIELD] is None
 
 
 @pytest.mark.asyncio
@@ -155,8 +159,8 @@ async def test_full_registration_success(mocker):
     await occupation_received(build_update("Программист"), context)
 
     # Пропускаем теги: вручную подставим selected_tags
-    context.user_data["selected_tags"] = ["Python", "AI"]
-    context.user_data["registration"]["tags"] = ["Python", "AI"]
+    context.user_data[FIELD_SELECTED_TAGS] = ["Python", "AI"]
+    context.user_data[FIELD_REGISTRATION]["tags"] = ["Python", "AI"]
 
     # Цель
     await goal_received(build_update("Поиск единомышленников"), context)
@@ -166,35 +170,34 @@ async def test_full_registration_success(mocker):
 
     # Проверка финала
     assert result is not None
-    assert context.user_data["registration"]["bio"] == "Люблю кодить"
-    assert context.user_data["registration"]["goal"] == "Поиск единомышленников"
-    assert "current_state" not in context.user_data
+    assert context.user_data[FIELD_REGISTRATION][USER_BIO_FIELD] == "Люблю кодить"
+    assert context.user_data[FIELD_REGISTRATION][USER_GOAL_FIELD] == "Поиск единомышленников"
+    assert FIELD_CURRENT_STATE not in context.user_data
 
 
 @pytest.mark.asyncio
 async def test_start_always_resets_state():
     update = build_update("/start")
     context = build_context()
-    context.user_data["current_state"] = 3  # TAGS
+    context.user_data[FIELD_CURRENT_STATE] = TAGS
 
     await start(update, context)
-    assert "current_state" not in context.user_data
+    assert FIELD_CURRENT_STATE not in context.user_data
 
 
 # ==== Отмена на каждом шаге ====
 
 @pytest.mark.asyncio
 async def test_cancel_on_each_step():
-    steps = ["AGE", "OCCUPATION", "TAGS", "GOAL", "BIO"]
-    states = [1, 2, 3, 4, 5]
+    states = range(1, 6)  # AGE, OCCUPATION, TAGS, GOAL, BIO
 
     for state in states:
-        update = build_update("❌ Отмена")
+        update = build_update(BTN_CANCEL)
         context = build_context()
-        context.user_data["current_state"] = state
-        context.user_data["registration"] = {"name": "Иван"}
+        context.user_data[FIELD_CURRENT_STATE] = state
+        context.user_data[FIELD_REGISTRATION] = {USER_NAME_FIELD: "Иван"}
         await cancel(update, context)
-        assert "current_state" not in context.user_data
+        assert FIELD_CURRENT_STATE not in context.user_data
 
 
 # ==== Тест: выбор и удаление тегов ====
@@ -202,10 +205,10 @@ async def test_cancel_on_each_step():
 @pytest.mark.asyncio
 async def test_tags_selection_and_removal():
     context = build_context()
-    context.user_data["selected_tags"] = []
-    context.user_data["current_state"] = 3
-    context.user_data["registration"] = {}
-    context.user_data["tag_page"] = 0
+    context.user_data[FIELD_SELECTED_TAGS] = []
+    context.user_data[FIELD_CURRENT_STATE] = TAGS
+    context.user_data[FIELD_REGISTRATION] = {}
+    context.user_data[FIELD_TAG_PAGE] = 0
 
     mock_bot = Bot(token=os.getenv("TELEGRAM_TOKEN"))
 
@@ -216,7 +219,7 @@ async def test_tags_selection_and_removal():
     with patch.object(CallbackQuery, "answer", new_callable=AsyncMock) as mock_answer, \
          patch("bot.registration_service.send_tags_page", new_callable=AsyncMock) as mock_send_tags_page:
         await handle_tag_selection(update, context)
-        assert "Python" in context.user_data["selected_tags"]
+        assert "Python" in context.user_data[FIELD_SELECTED_TAGS]
         mock_send_tags_page.assert_awaited_once()
 
     # Удаление того же тега
@@ -226,7 +229,7 @@ async def test_tags_selection_and_removal():
     with patch.object(CallbackQuery, "answer", new_callable=AsyncMock) as mock_answer, \
             patch("bot.registration_service.send_tags_page", new_callable=AsyncMock) as mock_send_tags_page:
         await handle_tag_selection(update, context)
-        assert "Python" not in context.user_data["selected_tags"]
+        assert "Python" not in context.user_data[FIELD_SELECTED_TAGS]
         mock_send_tags_page.assert_awaited_once()
 
 
@@ -236,13 +239,13 @@ async def test_tags_selection_and_removal():
 async def test_restart_registration_clears_state():
     update = build_update("/register")
     context = build_context()
-    context.user_data["registration"] = {"name": "Старое имя"}
-    context.user_data["current_state"] = 2
+    context.user_data[FIELD_REGISTRATION] = {USER_NAME_FIELD: "Старое имя"}
+    context.user_data[FIELD_CURRENT_STATE] = OCCUPATION
 
     await register(update, context)
-    assert context.user_data["registration"].get("name") is None or "name" not in context.user_data["registration"]
-    assert "user_id" in context.user_data["registration"]
-    assert context.user_data["registration"]["user_id"] == update.effective_user.id
+    assert context.user_data[FIELD_REGISTRATION].get(USER_NAME_FIELD) is None or USER_NAME_FIELD not in context.user_data[FIELD_REGISTRATION]
+    assert USER_ID_FIELD in context.user_data[FIELD_REGISTRATION]
+    assert context.user_data[FIELD_REGISTRATION][USER_ID_FIELD] == update.effective_user.id
 
 
 # ==== Повторно: успешная регистрация через пропуски и инлайн ====
@@ -255,23 +258,23 @@ async def test_registration_with_skips_and_tags(mocker):
     await register(update, context)
 
     await name_received(build_update("Катя"), context)
-    await skip_age(build_update("⏭ Пропустить"), context)
-    await skip_occupation(build_update("⏭ Пропустить"), context)
+    await skip_age(build_update(BTN_SKIP), context)
+    await skip_occupation(build_update(BTN_SKIP), context)
 
     # Выбор тегов
     tag_update = build_callback_update("tag_AI")
     tag_update.callback_query._bot = context.bot
     tag_update.callback_query.message._bot = context.bot
     await handle_tag_selection(tag_update, context)
-    assert context.user_data["selected_tags"] == ["AI"]
+    assert context.user_data[FIELD_SELECTED_TAGS] == ["AI"]
 
     # Ручной переход на следующий шаг
-    context.user_data["registration"]["tags"] = ["AI"]
-    context.user_data["current_state"] = 4
+    context.user_data[FIELD_REGISTRATION]["tags"] = ["AI"]
+    context.user_data[FIELD_CURRENT_STATE] = GOAL
 
     await goal_received(build_update("Хочу найти команду"), context)
     result = await bio_received(build_update("Пишу на Go и Rust"), context)
 
     assert result is not None
-    assert context.user_data["registration"]["goal"] == "Хочу найти команду"
-    assert context.user_data["registration"]["bio"] == "Пишу на Go и Rust"
+    assert context.user_data[FIELD_REGISTRATION][USER_GOAL_FIELD] == "Хочу найти команду"
+    assert context.user_data[FIELD_REGISTRATION][USER_BIO_FIELD] == "Пишу на Go и Rust"

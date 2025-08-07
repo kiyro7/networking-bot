@@ -12,6 +12,7 @@ from bot.user_data_fields import *
 from document_schemas.likes_schema import *
 from document_schemas.user_schema import *
 from bot.user_buttons import *
+from bot.matching_service import SHOWING_PROFILE, VIEWING_MUTUALS
 
 # ==== Вспомогательные функции ====
 
@@ -69,7 +70,7 @@ async def test_start_matching_with_profiles(mocker):
     assert FIELD_USER_MATCHES in context.user_data
     assert context.user_data[FIELD_CURRENT_MATCH_INDEX] == 1
     assert context.user_data[FIELD_CURRENT_MATCH_ID] == 456
-    assert result == 0  # SHOWING_PROFILE
+    assert result == SHOWING_PROFILE
 
 
 @pytest.mark.asyncio
@@ -95,7 +96,7 @@ async def test_handle_match_like(mocker):
     mocker.patch("bot.matching_service.get_user_profile_text", return_value="Profile Text")
     mocker.patch("bot.matching_service.like_user")
     result = await handle_match_action(update, context)
-    assert result == 0  # SHOWING_PROFILE
+    assert result == SHOWING_PROFILE
 
 
 @pytest.mark.asyncio
@@ -109,7 +110,7 @@ async def test_handle_match_skip(mocker):
     mocker.patch("bot.matching_service.update_profile_view_timestamp")
     mocker.patch("bot.matching_service.get_user_profile_text", return_value="Profile Text")
     result = await handle_match_action(update, context)
-    assert result == 0  # SHOWING_PROFILE
+    assert result == SHOWING_PROFILE
 
 
 @pytest.mark.asyncio
