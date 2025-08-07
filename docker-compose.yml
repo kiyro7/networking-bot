@@ -22,6 +22,7 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+      - mongo-config:/data/configdb
 
   tests:
     build:
@@ -39,3 +40,4 @@ services:
 
 volumes:
   mongo-data:
+  mongo-config:
