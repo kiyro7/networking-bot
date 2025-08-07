@@ -13,6 +13,7 @@ from document_schemas.likes_schema import *
 from document_schemas.user_schema import *
 from bot.user_buttons import *
 from bot.matching_service import SHOWING_PROFILE, VIEWING_MUTUALS
+from bot.user_buttons import *
 
 # ==== Вспомогательные функции ====
 
@@ -86,7 +87,7 @@ async def test_show_next_profile_none_left():
 
 @pytest.mark.asyncio
 async def test_handle_match_like(mocker):
-    update = build_callback_update("❤️ Лайк")
+    update = build_callback_update(BTN_LIKE_PERSON)
     context = build_context()
     context.user_data[FIELD_CURRENT_MATCH_ID] = 456
     context.user_data[FIELD_USER_MATCHES] = [{USER_ID_FIELD: 456, USER_NAME_FIELD: "Alice"}]

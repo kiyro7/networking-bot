@@ -17,8 +17,7 @@ from bot.user_data_fields import *
 from bot.messages import *
 
 REPEAT_INTERVAL_MINUTES = 0.1
-SHOWING_PROFILE, = range(1)
-VIEWING_MUTUALS, = range(1)
+SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
 
 
 def get_sorted_profiles_for_user(current_user):
@@ -124,7 +123,7 @@ async def start_viewing_mutual_likes(update: Update, context: ContextTypes.DEFAU
 
     other_ids = []
     for like in mutual_likes:
-        other_id = like["user1_id"] if like["user2_id"] == user_id else like["user2_id"]
+        other_id = like[MUTUAL_LIKES_USER1_ID_FIELD] if like[MUTUAL_LIKES_USER2_ID_FIELD] == user_id else like[MUTUAL_LIKES_USER2_ID_FIELD]
         other_ids.append(other_id)
 
     context.user_data[FIELD_MUTUAL_LIKES_LIST] = other_ids
