@@ -11,6 +11,8 @@ from functools import wraps
 from copy import deepcopy
 
 from db_services import users_collection
+from bot.messages import *
+from document_schemas.user_schema import *
 
 
 def username_required(func):
@@ -19,7 +21,7 @@ def username_required(func):
         user = update.effective_user
         if user and user.username:
             return await func(update, context, *args, **kwargs)
-        await update.message.reply_text("⛔ Установи username в Telegram чтобы продолжить пользоваться ботом\nДля этого открой настройки и установите имя пользователя")
+        await update.message.reply_text(NO_USERNAME_MESSAGE)
     return wrapper
 
 
@@ -89,12 +91,12 @@ def user_authenticated(func):
     async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
         user = update.effective_user
         if user and user.username:
-            user_data = users_collection.find_one({"user_id": user.id})
+            user_data = users_collection.find_one({USER_ID_FIELD: user.id})
             if user_data:
                 return await func(update, context, *args, **kwargs)
-            await update.message.reply_text("⛔ Вы должны быть зарегистрированы в нашем сервисе, чтобы продолжить.")
+            await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
         else:
-            await update.message.reply_text("⛔ Установите username в Telegram, чтобы продолжить.")
+            await update.message.reply_text(NO_USERNAME_MESSAGE)
     return wrapper
 
 
