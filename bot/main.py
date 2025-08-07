@@ -36,67 +36,67 @@ async def start_bot():
 
     telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
-    registration_handler = ProtectedConversationHandler(
+    registration_handler = ProtectedUsernameConversationHandler(
         entry_points=[
-                ProtectedCommandHandler(BTN_REGISTER_BOT, register),
-                ProtectedMessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register),
-                ProtectedMessageHandler(filters.Regex(f"^{BTN_REDO_FORM}$"), register)
+                ProtectedUsernameCommandHandler(BTN_REGISTER_BOT, register),
+                ProtectedUsernameMessageHandler(filters.Regex(f"^{BTN_REGISTER}$"), register),
+                ProtectedUsernameMessageHandler(filters.Regex(f"^{BTN_REDO_FORM}$"), register)
             ],
         states={
-            NAME: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
+            NAME: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, name_received)],
             AGE: [
-                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
-                ProtectedCommandHandler(BTN_SKIP_BOT, skip_age),
+                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, age_received),
+                ProtectedUsernameCommandHandler(BTN_SKIP_BOT, skip_age),
             ],
             OCCUPATION: [
-                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
-                ProtectedCommandHandler(BTN_SKIP_BOT, skip_occupation),
+                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, occupation_received),
+                ProtectedUsernameCommandHandler(BTN_SKIP_BOT, skip_occupation),
             ],
             TAGS: [
-                ProtectedCallbackQueryHandler(handle_tag_selection),
-                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons)
+                ProtectedUsernameCallbackQueryHandler(handle_tag_selection),
+                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons)
             ],
-            GOAL: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
-            BIO: [ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
+            GOAL: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
+            BIO: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
         },
         fallbacks=[
-            ProtectedCommandHandler(BTN_CANCEL_BOT, cancel),
-            ProtectedCommandHandler(BTN_START_BOT, start)
+            ProtectedUsernameCommandHandler(BTN_CANCEL_BOT, cancel),
+            ProtectedUsernameCommandHandler(BTN_START_BOT, start)
         ]
     )
 
-    matching_handler = ProtectedConversationHandler(
-        entry_points=[ProtectedMessageHandler(filters.Regex(f"^{BTN_FIND_PERSON}$"), start_matching)],
+    matching_handler = ProtectedAuthenticationConversationHandler(
+        entry_points=[ProtectedAuthenticationMessageHandler(filters.Regex(f"^{BTN_FIND_PERSON}$"), start_matching)],
         states={
             SHOWING_PROFILE: [
-                ProtectedCallbackQueryHandler(handle_match_action),
+                ProtectedAuthenticationCallbackQueryHandler(handle_match_action),
             ],
         },
         fallbacks=[
-            ProtectedCommandHandler(BTN_CANCEL_BOT, cancel),
-            ProtectedCommandHandler(BTN_START_BOT, start)
+            ProtectedUsernameCommandHandler(BTN_CANCEL_BOT, cancel),
+            ProtectedUsernameCommandHandler(BTN_START_BOT, start)
         ]
     )
 
-    mutual_likes_handler = ProtectedConversationHandler(
-        entry_points=[ProtectedMessageHandler(filters.Regex(f"^{BTN_VIEW_MUTUAL_LIKES}$"), start_viewing_mutual_likes)],
+    mutual_likes_handler = ProtectedAuthenticationConversationHandler(
+        entry_points=[ProtectedAuthenticationMessageHandler(filters.Regex(f"^{BTN_VIEW_MUTUAL_LIKES}$"), start_viewing_mutual_likes)],
         states={
             VIEWING_MUTUALS: [
-                ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_mutual_likes_navigation)
+                ProtectedAuthenticationMessageHandler(filters.TEXT & ~filters.COMMAND, handle_mutual_likes_navigation)
             ],
         },
         fallbacks=[
-            ProtectedCommandHandler(BTN_CANCEL_BOT, cancel),
-            ProtectedCommandHandler(BTN_START_BOT, start)
+            ProtectedUsernameCommandHandler(BTN_CANCEL_BOT, cancel),
+            ProtectedUsernameCommandHandler(BTN_START_BOT, start)
         ]
     )
 
     telegram_app.add_handler(registration_handler)
     telegram_app.add_handler(matching_handler)
     telegram_app.add_handler(mutual_likes_handler)
-    telegram_app.add_handler(ProtectedCommandHandler(BTN_START_BOT, start))
-    telegram_app.add_handler(ProtectedCommandHandler(BTN_PROFILE_BOT, profile))
-    telegram_app.add_handler(ProtectedMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
+    telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_START_BOT, start))
+    telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_PROFILE_BOT, profile))
+    telegram_app.add_handler(ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
     scheduler = AsyncIOScheduler()
     scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)
