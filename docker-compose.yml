@@ -22,6 +22,22 @@ services:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
+      - mongo-config:/data/configdb
+
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/app
+    env_file:
+      - .env
+    depends_on:
+      - bot
+    command: ["pytest", "-v"]
+    environment:
+      - PYTHONPATH=/app
 
 volumes:
   mongo-data:
+  mongo-config:
