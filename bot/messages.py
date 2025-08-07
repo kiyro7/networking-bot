@@ -19,6 +19,9 @@ GOAL_MESSAGE = "Зачем ты регистрируешься? Что ты ту
 BIO_MESSAGE = "Расскажи немного о себе (био):"
 REGISTRATION_END_MESSAGE = "Регистрация завершена, спасибо!"
 REGISTRATION_CANCELED_MESSAGE = "Регистрация отменена"
+NOT_REGISTRATION_COMMAND_MESSAGE = "Невозможный ввод на этом шаге, пожалуйста введи другое"
+CANT_SKIP_STEP_MESSAGE = "Этот шаг нельзя пропустить, пожалуйста заполни это поле"
+SELECT_TAGS_MESSAGE = "Выбери теги с помощью кнопок выше 👆"
 
 # общие
 UNREGISTERED_USER_MESSAGE = "Ты ещё не заполнил анкету, напиши /register"
