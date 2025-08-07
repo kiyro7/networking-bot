@@ -20,7 +20,9 @@ BIO_MESSAGE = "Расскажи немного о себе (био):"
 REGISTRATION_END_MESSAGE = "Регистрация завершена, спасибо!"
 REGISTRATION_CANCELED_MESSAGE = "Регистрация отменена"
 
+# общие
 UNREGISTERED_USER_MESSAGE = "Ты ещё не заполнил анкету, напиши /register"
+UNKNOWN_COMMAND = "Недопонял тебя"
 
 # защищённые хендлеры
 NO_USERNAME_MESSAGE = "⛔ Установи username в Telegram чтобы продолжить пользоваться ботом\nДля этого открой настройки и установите имя пользователя"
@@ -28,4 +30,12 @@ NO_USERNAME_MESSAGE = "⛔ Установи username в Telegram чтобы пр
 
 # главное меню
 PROFILE_MESSAGE = "📄 Профиль (в разработке)"
-UNKNOWN_COMMAND = "Недопонял тебя"
+
+
+# метчинг
+STARTED_SEARCH_MESSAGE = "Поиск начат! Ищем подходящие профили..."
+NO_MORE_PROFILES_TO_SHOW_MESSAGE = "Больше анкет пока нет"
+LIKE_MESSAGE = "Лайк отправлен!"
+BACK_TO_MENU_MASSAGE = "Ты вернулся в меню"
+NO_MORE_MUTUAL_LIKES_TO_SHOW_MESSAGE = "Нет новых взаимных симпатий"
+NOT_MATCHING_COMMAND_MESSAGE = "Пожалуйста, используй кнопки ниже"

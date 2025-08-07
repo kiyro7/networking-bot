@@ -14,6 +14,7 @@ from document_schemas.user_schema import *
 from document_schemas.mutual_likes_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
+from bot.messages import *
 
 REPEAT_INTERVAL_MINUTES = 0.1
 SHOWING_PROFILE, = range(1)
@@ -61,7 +62,7 @@ def like_user(from_user_id, to_user_id):
 async def start_matching(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     user = get_user_by_id(user_id)
-    await context.bot.send_message(chat_id=user_id, text="Поиск начат! Ищем подходящие профили...")
+    await context.bot.send_message(chat_id=user_id, text=STARTED_SEARCH_MESSAGE)
     context.user_data[FIELD_USER_MATCHES] = get_sorted_profiles_for_user(user)
     context.user_data[FIELD_CURRENT_MATCH_INDEX] = 0
     return await show_next_profile(update, context)
@@ -73,9 +74,9 @@ async def show_next_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if index >= len(matches):
         if update.callback_query:
-            await update.callback_query.message.reply_text("Больше анкет пока нет.")
+            await update.callback_query.message.reply_text(NO_MORE_PROFILES_TO_SHOW_MESSAGE)
         else:
-            await update.message.reply_text("Больше анкет пока нет.")
+            await update.message.reply_text(NO_MORE_PROFILES_TO_SHOW_MESSAGE)
         return ConversationHandler.END
 
     match = matches[index]
@@ -106,14 +107,14 @@ async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE
         from_id = update.effective_user.id
         to_id = context.user_data[FIELD_CURRENT_MATCH_ID]
         like_user(from_id, to_id)
-        await query.message.reply_text("Лайк отправлен!")
+        await query.message.reply_text(LIKE_MESSAGE)
         return await show_next_profile(update, context)
     elif action == BTN_SKIP_MATCH:
         return await show_next_profile(update, context)
     elif action == BTN_BACK_FROM_MATCHING_SEARCH:
-        await query.message.reply_text("Вы вернулись в меню.")
+        await query.message.reply_text(BACK_TO_MENU_MASSAGE)
         return ConversationHandler.END
-    await query.message.reply_text("Неизвестное действие.")
+    await query.message.reply_text(UNKNOWN_COMMAND)
     return SHOWING_PROFILE
 
 
@@ -137,7 +138,7 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
     index = context.user_data.get(FIELD_MUTUAL_LIKES_INDEX, 0)
 
     if index >= len(users):
-        await update.message.reply_text("Нет новых взаимных симпатий.", reply_markup=get_main_keyboard(True))
+        await update.message.reply_text(NO_MORE_MUTUAL_LIKES_TO_SHOW_MESSAGE, reply_markup=get_main_keyboard(True))
         return ConversationHandler.END
 
     target_id = users[index]
@@ -149,8 +150,8 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
     context.user_data[FIELD_MUTUAL_LIKES_INDEX] += 1
 
     text = get_user_profile_text(user_data)
-    if user_data.get("username"):
-        text += f"\n\nTelegram: @{user_data['username']}"
+    if user_data.get(USER_USERNAME_FIELD):
+        text += f"\n\nTelegram: @{user_data[USER_USERNAME_FIELD]}"
 
     keyboard = ReplyKeyboardMarkup([
         [BTN_VIEW_NEXT_MATCH, BTN_BACK_TO_MENU]
@@ -166,8 +167,8 @@ async def handle_mutual_likes_navigation(update: Update, context: ContextTypes.D
     if text == BTN_VIEW_NEXT_MATCH:
         return await show_next_mutual_like(update, context)
     elif text == BTN_BACK_TO_MENU:
-        await update.message.reply_text("Вы вернулись в меню.", reply_markup=get_main_keyboard(True))
+        await update.message.reply_text(BACK_TO_MENU_MASSAGE, reply_markup=get_main_keyboard(True))
         return ConversationHandler.END
     else:
-        await update.message.reply_text("Пожалуйста, используйте кнопки ниже.")
+        await update.message.reply_text(NOT_MATCHING_COMMAND_MESSAGE)
         return VIEWING_MUTUALS
