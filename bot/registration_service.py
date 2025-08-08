@@ -13,6 +13,7 @@ from document_schemas.user_schema import *
 NAME, AGE, OCCUPATION, TAGS, GOAL, BIO = range(6)
 TAGS_PER_PAGE = 10
 ALL_SPECIAL_BUTTONS = get_all_buttons()
+MIN_AGE, MAX_AGE = 1, 100
 
 
 def get_user_profile_text(user_data):
@@ -49,7 +50,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         del context.user_data[FIELD_CURRENT_STATE]
 
     await update.message.reply_text(START_MESSAGE, reply_markup=reply_markup)
-    return ConversationHandler.END  # ← Добавлено: завершает диалог
+    return ConversationHandler.END
 
 
 async def handle_special_buttons(update, context):
@@ -72,12 +73,12 @@ async def handle_special_buttons(update, context):
         elif current_state == OCCUPATION:
             return await skip_occupation(update, context)
         else:
-            await update.message.reply_text("Этот шаг нельзя пропустить, пожалуйста заполни это поле")
+            await update.message.reply_text(CANT_SKIP_STEP_MESSAGE)
             return current_state
 
     # Универсальная проверка — если это спецкнопка, но не подходит к текущему шагу
     if text in ALL_SPECIAL_BUTTONS:
-        await update.message.reply_text("Невозможный ввод на этом шаге, пожалуйста введи другое")
+        await update.message.reply_text(NOT_REGISTRATION_COMMAND_MESSAGE)
         return current_state
 
     # Не спецкнопка — позволяем обработку дальше
@@ -122,7 +123,7 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data[FIELD_CURRENT_STATE] = AGE
     text = update.message.text
     if text.isdigit():
-        if int(text) in range(1, 101):
+        if int(text) in range(MIN_AGE, MAX_AGE + 1):
             context.user_data[FIELD_REGISTRATION][USER_AGE_FIELD] = int(text)
             await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
             context.user_data[FIELD_CURRENT_STATE] = OCCUPATION
@@ -198,7 +199,7 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
             print(f"Error editing message: {e}")
     else:
         await update.message.reply_text(TAGS_MESSAGE, reply_markup=reply_markup)
-        await update.message.reply_text("Выбери теги с помощью кнопок выше 👆", reply_markup=get_registration_keyboard())
+        await update.message.reply_text(SELECT_TAGS_MESSAGE, reply_markup=get_registration_keyboard())
 
 
 async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYPE):

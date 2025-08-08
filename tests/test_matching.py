@@ -12,6 +12,8 @@ from bot.user_data_fields import *
 from document_schemas.likes_schema import *
 from document_schemas.user_schema import *
 from bot.user_buttons import *
+from bot.matching_service import SHOWING_PROFILE, VIEWING_MUTUALS
+from bot.user_buttons import *
 
 # ==== Вспомогательные функции ====
 
@@ -69,7 +71,7 @@ async def test_start_matching_with_profiles(mocker):
     assert FIELD_USER_MATCHES in context.user_data
     assert context.user_data[FIELD_CURRENT_MATCH_INDEX] == 1
     assert context.user_data[FIELD_CURRENT_MATCH_ID] == 456
-    assert result == 0  # SHOWING_PROFILE
+    assert result == SHOWING_PROFILE
 
 
 @pytest.mark.asyncio
@@ -85,7 +87,7 @@ async def test_show_next_profile_none_left():
 
 @pytest.mark.asyncio
 async def test_handle_match_like(mocker):
-    update = build_callback_update("❤️ Лайк")
+    update = build_callback_update(BTN_LIKE_PERSON)
     context = build_context()
     context.user_data[FIELD_CURRENT_MATCH_ID] = 456
     context.user_data[FIELD_USER_MATCHES] = [{USER_ID_FIELD: 456, USER_NAME_FIELD: "Alice"}]
@@ -95,7 +97,7 @@ async def test_handle_match_like(mocker):
     mocker.patch("bot.matching_service.get_user_profile_text", return_value="Profile Text")
     mocker.patch("bot.matching_service.like_user")
     result = await handle_match_action(update, context)
-    assert result == 0  # SHOWING_PROFILE
+    assert result == SHOWING_PROFILE
 
 
 @pytest.mark.asyncio
@@ -109,7 +111,7 @@ async def test_handle_match_skip(mocker):
     mocker.patch("bot.matching_service.update_profile_view_timestamp")
     mocker.patch("bot.matching_service.get_user_profile_text", return_value="Profile Text")
     result = await handle_match_action(update, context)
-    assert result == 0  # SHOWING_PROFILE
+    assert result == SHOWING_PROFILE
 
 
 @pytest.mark.asyncio
