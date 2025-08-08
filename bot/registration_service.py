@@ -15,6 +15,13 @@ TAGS_PER_PAGE = 10
 ALL_SPECIAL_BUTTONS = get_all_buttons()
 MIN_AGE, MAX_AGE = 1, 100
 
+MAX_TEXT_LENGTH = 200  # Максимальное количество символов для текстовых полей
+MAX_PHOTO_MB = 2       # Максимальный размер фото в мегабайтах
+
+
+def is_text_too_long(text: str) -> bool:
+    return len(text) > MAX_TEXT_LENGTH
+
 
 def get_user_profile_text(user_data):
     parts = [
@@ -112,6 +119,12 @@ async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
+    if is_text_too_long(update.message.text):
+        await update.message.reply_text(
+            f"⚠️ Максимальная длина текста — {MAX_TEXT_LENGTH} символов, давай поменьше простыню)",
+            reply_markup=get_registration_keyboard()
+        )
+        return NAME
     context.user_data[FIELD_REGISTRATION][USER_NAME_FIELD] = update.message.text
     await update.message.reply_text(AGE_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
     context.user_data[FIELD_CURRENT_STATE] = AGE
@@ -145,19 +158,25 @@ async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
     return OCCUPATION
 
 
-async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    context.user_data[FIELD_REGISTRATION][USER_OCCUPATION_FIELD] = None
+async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    result = await handle_special_buttons(update, context)
+    if result is not None:
+        return result
+    if is_text_too_long(update.message.text):
+        await update.message.reply_text(
+            f"⚠️ Максимальная длина текста — {MAX_TEXT_LENGTH} символов, давай поменьше простыню)",
+            reply_markup=get_registration_keyboard()
+        )
+        return OCCUPATION
+    context.user_data[FIELD_REGISTRATION][USER_OCCUPATION_FIELD] = update.message.text
     context.user_data[FIELD_TAG_PAGE] = 0
     context.user_data[FIELD_CURRENT_STATE] = TAGS
     await send_tags_page(update, context, 0)
     return TAGS
 
 
-async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    result = await handle_special_buttons(update, context)
-    if result is not None:
-        return result
-    context.user_data[FIELD_REGISTRATION][USER_OCCUPATION_FIELD] = update.message.text
+async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data[FIELD_REGISTRATION][USER_OCCUPATION_FIELD] = None
     context.user_data[FIELD_TAG_PAGE] = 0
     context.user_data[FIELD_CURRENT_STATE] = TAGS
     await send_tags_page(update, context, 0)
@@ -242,6 +261,12 @@ async def goal_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
+    if is_text_too_long(update.message.text):
+        await update.message.reply_text(
+            f"⚠️ Максимальная длина текста — {MAX_TEXT_LENGTH} символов, давай поменьше простыню)",
+            reply_markup=get_registration_keyboard()
+        )
+        return GOAL
     context.user_data[FIELD_REGISTRATION][USER_GOAL_FIELD] = update.message.text
     await update.message.reply_text(BIO_MESSAGE, reply_markup=get_registration_keyboard())
     context.user_data[FIELD_CURRENT_STATE] = BIO
@@ -252,6 +277,12 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
+    if is_text_too_long(update.message.text):
+        await update.message.reply_text(
+            f"⚠️ Максимальная длина текста — {MAX_TEXT_LENGTH} символов, давай поменьше простыню)",
+            reply_markup=get_registration_keyboard()
+        )
+        return BIO
 
     context.user_data[FIELD_REGISTRATION][USER_BIO_FIELD] = update.message.text
 
@@ -264,16 +295,26 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def photo_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # Принимаем только фото, отправленное как медиа
     if not update.message.photo:
         await update.message.reply_text(NOT_PHOTO_MESSAGE)
         return PHOTO
 
     # Берем самое большое фото
-    photo_file_id = update.message.photo[-1].file_id
-    context.user_data[FIELD_REGISTRATION][USER_PHOTO_FIELD] = photo_file_id
+    largest_photo = update.message.photo[-1]
+    photo_file = await context.bot.get_file(largest_photo.file_id)
 
+    # Проверка размера
+    file_size_mb = photo_file.file_size / (1024 * 1024)
+    if file_size_mb > MAX_PHOTO_MB:
+        await update.message.reply_text(
+            f"⚠️ Фото слишком большое! Максимум {MAX_PHOTO_MB} МБ, давай поменьше)",
+            reply_markup=get_registration_keyboard([BTN_SKIP])
+        )
+        return PHOTO
+
+    context.user_data[FIELD_REGISTRATION][USER_PHOTO_FIELD] = largest_photo.file_id
     return await finish_registration(update, context)
+
 
 
 async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
