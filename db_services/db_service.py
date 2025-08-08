@@ -236,3 +236,11 @@ def save_mutual_likes(mutual_likes: list[dict]):
 
     result = mutual_likes_collection.insert_many(mutual_likes)
     print(f"✅ Сохранено взаимных лайков: {len(result.inserted_ids)}")
+
+
+def get_like_count_for_user(user_id: int) -> int:
+    """
+    Возвращает количество уникальных пользователей, которые лайкнули данного пользователя
+    """
+    likes = likes_collection.distinct(LIKE_FROM_ID_FIELD, {LIKES_TO_ID_FIELD: user_id})
+    return len(likes)

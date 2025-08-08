@@ -12,6 +12,7 @@ from bot.registration_service import *
 from document_schemas.tags_schema import *
 from bot.matching_service import *
 from bot.messages import *
+from db_services.db_service import *
 
 
 async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -20,8 +21,9 @@ async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not user_data:
         await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
         return
+    like_count = get_like_count_for_user(user_id)
     reply_markup = get_main_keyboard(user_registered=True)
-    await update.message.reply_text(PROFILE_MESSAGE, reply_markup=reply_markup)
+    await update.message.reply_text(f"Профиль\n❤️ Вас лайкнули: {like_count}", reply_markup=reply_markup)
 
 
 async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):

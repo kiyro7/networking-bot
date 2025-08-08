@@ -31,10 +31,6 @@ UNKNOWN_COMMAND = "Недопонял тебя"
 NO_USERNAME_MESSAGE = "⛔ Установи username в Telegram чтобы продолжить пользоваться ботом\nДля этого открой настройки и установите имя пользователя"
 
 
-# главное меню
-PROFILE_MESSAGE = "📄 Профиль (в разработке)"
-
-
 # метчинг
 STARTED_SEARCH_MESSAGE = "Поиск начат! Ищем подходящие профили..."
 NO_MORE_PROFILES_TO_SHOW_MESSAGE = "Больше анкет пока нет"
