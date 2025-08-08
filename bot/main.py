@@ -58,6 +58,11 @@ async def start_bot():
             ],
             GOAL: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
             BIO: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
+            PHOTO: [
+                ProtectedUsernameMessageHandler(filters.PHOTO & ~filters.TEXT, photo_received),
+                ProtectedUsernameMessageHandler(~filters.PHOTO & ~filters.TEXT, photo_received),
+                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons),
+            ],
         },
         fallbacks=[
             ProtectedUsernameCommandHandler(BTN_CANCEL_BOT, cancel),
