@@ -15,6 +15,9 @@ from bot.user_buttons import *
 from bot.matching_service import SHOWING_PROFILE, VIEWING_MUTUALS
 from bot.user_buttons import *
 
+# todo: переписать тесты, падают из-за появившейся фотки в реге
+
+
 # ==== Вспомогательные функции ====
 
 

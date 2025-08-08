@@ -35,7 +35,14 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
         if user_data:
             profile_text = get_user_profile_text(user_data)
             markup = get_main_keyboard(user_registered=True, user_views_form=True)
-            return await update.message.reply_text(profile_text, reply_markup=markup)
+            if user_data.get(USER_PHOTO_FIELD):
+                await update.message.reply_photo(
+                    photo=user_data[USER_PHOTO_FIELD],
+                    caption=profile_text,
+                    reply_markup=markup
+                )
+            else:
+                await update.message.reply_text(profile_text, reply_markup=markup)
         else:
             return await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
     elif text == BTN_REDO_FORM:

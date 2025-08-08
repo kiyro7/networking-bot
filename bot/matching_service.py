@@ -89,10 +89,18 @@ async def show_next_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
         [InlineKeyboardButton(BTN_SKIP_PERSON, callback_data=BTN_SKIP_MATCH)]
     ])
 
-    if update.callback_query:
-        await update.callback_query.message.reply_text(text, reply_markup=keyboard)
+    if match.get(USER_PHOTO_FIELD):
+        await context.bot.send_photo(
+            chat_id=update.effective_user.id,
+            photo=match[USER_PHOTO_FIELD],
+            caption=text,
+            reply_markup=keyboard
+        )
     else:
-        await update.message.reply_text(text, reply_markup=keyboard)
+        if update.callback_query:
+            await update.callback_query.message.reply_text(text, reply_markup=keyboard)
+        else:
+            await update.message.reply_text(text, reply_markup=keyboard)
 
     return SHOWING_PROFILE
 
@@ -156,7 +164,19 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
         [BTN_VIEW_NEXT_MATCH, BTN_BACK_TO_MENU]
     ], resize_keyboard=True)
 
-    await update.message.reply_text(text, reply_markup=keyboard)
+    if user_data.get(USER_PHOTO_FIELD):
+        await context.bot.send_photo(
+            chat_id=update.effective_user.id,
+            photo=user_data[USER_PHOTO_FIELD],
+            caption=text,
+            reply_markup=keyboard
+        )
+    else:
+        if update.callback_query:
+            await update.callback_query.message.reply_text(text, reply_markup=keyboard)
+        else:
+            await update.message.reply_text(text, reply_markup=keyboard)
+
     return VIEWING_MUTUALS
 
 

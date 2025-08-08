@@ -31,6 +31,8 @@ REGISTRATION_CANCELED_MESSAGE = "Регистрация отменена"
 NOT_REGISTRATION_COMMAND_MESSAGE = "Невозможный ввод на этом шаге, пожалуйста введи другое"
 CANT_SKIP_STEP_MESSAGE = "Этот шаг нельзя пропустить, пожалуйста заполни это поле"
 SELECT_TAGS_MESSAGE = "Выбери теги с помощью кнопок выше 👆"
+ADD_PHOTO_MESSAGE = "📷 Отправь фото для анкеты (будет прикольнее :) )"
+NOT_PHOTO_MESSAGE = "❌ Пожалуйста, отправь фото как изображение, а не как файл/документ"
 
 # общие
 UNREGISTERED_USER_MESSAGE = "Ты ещё не заполнил анкету, напиши /register"
