@@ -86,7 +86,7 @@ async def handle_special_buttons(update, context):
 
 
 def get_registration_keyboard(extra_buttons: list[str] = None) -> ReplyKeyboardMarkup:
-    buttons = [[KeyboardButton(BTN_START)], [KeyboardButton(BTN_CANCEL)]]
+    buttons = [[KeyboardButton(BTN_CANCEL)]]
     if extra_buttons:
         for btn in extra_buttons:
             buttons.append([KeyboardButton(btn)])
