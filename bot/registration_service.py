@@ -18,6 +18,8 @@ MIN_AGE, MAX_AGE = 1, 100
 MAX_TEXT_LENGTH = 200  # Максимальное количество символов для текстовых полей
 MAX_PHOTO_MB = 2       # Максимальный размер фото в мегабайтах
 
+START_IMAGE_PATH = "src/img/start_image.png"
+
 
 def is_text_too_long(text: str) -> bool:
     return len(text) > MAX_TEXT_LENGTH
@@ -58,7 +60,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # await update.message.reply_text(START_MESSAGE)
     await update.message.reply_photo(
-        photo=open("src/img/start_image.png", "rb"),  # локальный файл
+        photo=open(START_IMAGE_PATH, mode="rb"),  # локальный файл
         caption=START_MESSAGE,  # текст под фото
         reply_markup=reply_markup
     )
