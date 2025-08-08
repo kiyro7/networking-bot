@@ -24,8 +24,13 @@ def get_sorted_profiles_for_user(current_user):
     all_users = get_all_users()
     current_user_id = current_user[USER_ID_FIELD]
 
+    # Лайки, полученные текущим пользователем
     likes_received = get_likes_for_user(current_user_id)
     liked_you_ids = {like[LIKE_FROM_ID_FIELD] for like in likes_received}
+
+    # Лайки, которые поставил текущий пользователь
+    likes_by_user = get_likes_by_user(current_user_id)
+    liked_by_user_ids = {like[LIKE_TO_ID_FIELD] for like in likes_by_user}
 
     shown_profiles = current_user.get(USER_VIEWED_PROFILES_FIELD, {})
 
@@ -33,6 +38,8 @@ def get_sorted_profiles_for_user(current_user):
     for user in all_users:
         user_id = user[USER_ID_FIELD]
         if user_id == current_user_id:
+            continue
+        if user_id in liked_by_user_ids:  # исключаем пользователей, которых уже лайкнули
             continue
         last_viewed = shown_profiles.get(str(user_id))
         if last_viewed:
