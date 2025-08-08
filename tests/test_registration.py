@@ -17,6 +17,8 @@ from document_schemas.user_schema import *
 
 load_dotenv()
 
+# todo: переписать тесты, падают из-за появившейся фотки в реге
+
 
 # ==== Вспомогательные функции ====
 

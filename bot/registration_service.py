@@ -10,7 +10,7 @@ from document_schemas.user_schema import *
 
 
 # Этапы регистрации
-NAME, AGE, OCCUPATION, TAGS, GOAL, BIO = range(6)
+NAME, AGE, OCCUPATION, TAGS, GOAL, BIO, PHOTO = range(7)
 TAGS_PER_PAGE = 10
 ALL_SPECIAL_BUTTONS = get_all_buttons()
 MIN_AGE, MAX_AGE = 1, 100
@@ -72,6 +72,8 @@ async def handle_special_buttons(update, context):
             return await skip_age(update, context)
         elif current_state == OCCUPATION:
             return await skip_occupation(update, context)
+        elif current_state == PHOTO:
+            return await skip_photo(update, context)
         else:
             await update.message.reply_text(CANT_SKIP_STEP_MESSAGE)
             return current_state
@@ -86,7 +88,7 @@ async def handle_special_buttons(update, context):
 
 
 def get_registration_keyboard(extra_buttons: list[str] = None) -> ReplyKeyboardMarkup:
-    buttons = [[KeyboardButton(BTN_START)], [KeyboardButton(BTN_CANCEL)]]
+    buttons = [[KeyboardButton(BTN_CANCEL)]]
     if extra_buttons:
         for btn in extra_buttons:
             buttons.append([KeyboardButton(btn)])
@@ -250,7 +252,36 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
+
     context.user_data[FIELD_REGISTRATION][USER_BIO_FIELD] = update.message.text
+
+    await update.message.reply_text(
+        ADD_PHOTO_MESSAGE,
+        reply_markup=get_registration_keyboard([BTN_SKIP])
+    )
+    context.user_data[FIELD_CURRENT_STATE] = PHOTO
+    return PHOTO
+
+
+async def photo_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Принимаем только фото, отправленное как медиа
+    if not update.message.photo:
+        await update.message.reply_text(NOT_PHOTO_MESSAGE)
+        return PHOTO
+
+    # Берем самое большое фото
+    photo_file_id = update.message.photo[-1].file_id
+    context.user_data[FIELD_REGISTRATION][USER_PHOTO_FIELD] = photo_file_id
+
+    return await finish_registration(update, context)
+
+
+async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    context.user_data[FIELD_REGISTRATION][USER_PHOTO_FIELD] = None
+    return await finish_registration(update, context)
+
+
+async def finish_registration(update: Update, context: ContextTypes.DEFAULT_TYPE):
     registration_data = context.user_data[FIELD_REGISTRATION]
     save_user(registration_data)
 
@@ -258,7 +289,17 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
     reply_markup = get_main_keyboard(user_registered=True)
 
     await update.message.reply_text(REGISTRATION_END_MESSAGE)
-    await update.message.reply_text(f"📋 Твоя анкета:\n\n{profile_text}", reply_markup=reply_markup)
+
+    # Если есть фото — отправляем его с подписью
+    if registration_data.get(USER_PHOTO_FIELD):
+        await update.message.reply_photo(
+            photo=registration_data[USER_PHOTO_FIELD],
+            caption=f"📋 Твоя анкета:\n\n{profile_text}",
+            reply_markup=reply_markup
+        )
+    else:
+        await update.message.reply_text(f"📋 Твоя анкета:\n\n{profile_text}", reply_markup=reply_markup)
+
     context.user_data.pop(FIELD_CURRENT_STATE, None)
     return ConversationHandler.END
 
