@@ -70,19 +70,19 @@ def read_tags():
 def save_like(from_user_id, to_user_id):
     existing_like = likes_collection.find_one({
         LIKE_FROM_ID_FIELD: from_user_id,
-        LIKES_TO_ID_FIELD: to_user_id
+        LIKE_TO_ID_FIELD: to_user_id
     })
 
     if not existing_like:
         likes_collection.insert_one({
             LIKE_FROM_ID_FIELD: from_user_id,
-            LIKES_TO_ID_FIELD: to_user_id,
+            LIKE_TO_ID_FIELD: to_user_id,
             LIKES_TIMESTAMP_FIELD: datetime.utcnow()
         })
 
 
 def get_likes_for_user(user_id):
-    return list(likes_collection.find({LIKES_TO_ID_FIELD: user_id}))
+    return list(likes_collection.find({LIKE_TO_ID_FIELD: user_id}))
 
 
 def save_profile_view_timestamp(viewer_id, viewed_id):
@@ -177,8 +177,8 @@ def get_mutual_likes_list():
     seen = set()
 
     for like in all_likes:
-        pair = (like[LIKE_FROM_ID_FIELD], like[LIKES_TO_ID_FIELD])
-        reverse = (like[LIKES_TO_ID_FIELD], like[LIKE_FROM_ID_FIELD])
+        pair = (like[LIKE_FROM_ID_FIELD], like[LIKE_TO_ID_FIELD])
+        reverse = (like[LIKE_TO_ID_FIELD], like[LIKE_FROM_ID_FIELD])
 
         if reverse in seen:
             mutual_pairs.add(tuple(sorted(pair)))  # Сортируем, чтобы не было дублей
@@ -242,5 +242,11 @@ def get_like_count_for_user(user_id: int) -> int:
     """
     Возвращает количество уникальных пользователей, которые лайкнули данного пользователя
     """
-    likes = likes_collection.distinct(LIKE_FROM_ID_FIELD, {LIKES_TO_ID_FIELD: user_id})
+    likes = likes_collection.distinct(LIKE_FROM_ID_FIELD, {LIKE_TO_ID_FIELD: user_id})
     return len(likes)
+
+
+def get_likes_by_user(user_id):
+    # Возвращает список лайков, где like_from_id == user_id
+    # Например, если у вас MongoDB:
+    return likes_collection.find({LIKE_FROM_ID_FIELD: user_id})

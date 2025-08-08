@@ -143,7 +143,7 @@ def test_get_sorted_profiles_only_valid(mocker):
     ]
 
     mock_likes = [
-        {LIKE_FROM_ID_FIELD: 4, LIKES_TO_ID_FIELD: 1}  # User 4 liked current user
+        {LIKE_FROM_ID_FIELD: 4, LIKE_TO_ID_FIELD: 1}  # User 4 liked current user
     ]
 
     mocker.patch("bot.matching_service.get_all_users", return_value=mock_all_users)
