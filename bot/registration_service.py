@@ -56,7 +56,12 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if FIELD_CURRENT_STATE in context.user_data:
         del context.user_data[FIELD_CURRENT_STATE]
 
-    await update.message.reply_text(START_MESSAGE, reply_markup=reply_markup)
+    # await update.message.reply_text(START_MESSAGE)
+    await update.message.reply_photo(
+        photo=open("src/img/start_image.png", "rb"),  # локальный файл
+        caption=START_MESSAGE,  # текст под фото
+        reply_markup=reply_markup
+    )
     return ConversationHandler.END
 
 
