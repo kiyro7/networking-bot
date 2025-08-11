@@ -14,6 +14,7 @@ from document_schemas.user_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
 from bot.messages import *
+from bot import send_message
 
 REPEAT_INTERVAL_MINUTES = 0.1
 SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
@@ -60,8 +61,10 @@ def update_profile_view_timestamp(viewer_id, viewed_id):
     save_profile_view_timestamp(viewer_id, viewed_id)
 
 
-def like_user(from_user_id, to_user_id):
-    save_like(from_user_id, to_user_id, True)
+async def like_user(from_user_id, to_user_id):
+    if save_like(from_user_id, to_user_id, True):
+        await send_message(from_user_id, NEW_MATCH_NOTIFICATION_MESSAGE)
+        await send_message(to_user_id, NEW_MATCH_NOTIFICATION_MESSAGE)
 
 
 def skip_user(from_user_id, to_user_id):
@@ -123,7 +126,7 @@ async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE
     if action == BTN_LIKE_MATCH:
         from_id = update.effective_user.id
         to_id = context.user_data[FIELD_CURRENT_MATCH_ID]
-        like_user(from_id, to_id)
+        await like_user(from_id, to_id)
         await query.message.reply_text(LIKE_MESSAGE)
         return await show_next_profile(update, context)
     elif action == BTN_SKIP_MATCH:

@@ -70,7 +70,8 @@ def read_tags():
         raise Exception(f"Failed reading tags.txt file: {e}")
 
 
-def save_like(from_user_id, to_user_id, decision):
+def save_like(from_user_id, to_user_id, decision) -> bool:
+    """ возвращает true если случился метч """
     first_existing_like = likes_collection.find_one({LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id})
     second_existing_like = likes_collection.find_one({LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id})
 
@@ -81,17 +82,21 @@ def save_like(from_user_id, to_user_id, decision):
             LIKE_FIRST_DECISION: decision,
             LIKE_SECOND_DECISION: None
         })
+        return False
     else:
         if first_existing_like:
             likes_collection.update_one(
                 {LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id},
                 {"$set": {LIKE_FIRST_DECISION: decision}}
             )
+            updated_like = likes_collection.find_one({LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id})
         else:
             likes_collection.update_one(
                 {LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id},
                 {"$set": {LIKE_SECOND_DECISION: decision}}
             )
+            updated_like = likes_collection.find_one({LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id})
+        return updated_like[LIKE_FIRST_DECISION] and updated_like[LIKE_SECOND_DECISION]
 
 
 def save_profile_view_timestamp(viewer_id, viewed_id):

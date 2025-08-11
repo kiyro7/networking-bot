@@ -3,7 +3,7 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from telegram.ext import ApplicationBuilder, ContextTypes, filters
+from telegram.ext import ContextTypes, filters
 
 from db_services.db_service import *
 from bot.bot import *
@@ -11,11 +11,10 @@ from bot.user_buttons import *
 from document_schemas.tags_schema import *
 from bot.protected_handlers import *
 from bot.matching_service import *
+from . import telegram_app
 
 # FastAPI-приложение
 app = FastAPI()
-
-telegram_app = None
 
 
 # Запуск Telegram-бота при старте FastAPI
@@ -29,8 +28,6 @@ async def start_bot():
     default_tags = read_tags()
     initialize_tags(default_tags)
     import_data_from_files()
-
-    telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
     registration_handler = ProtectedUsernameConversationHandler(
         entry_points=[
