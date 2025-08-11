@@ -11,7 +11,6 @@ from bot.registration_service import cancel, start, get_main_keyboard
 from bot.protected_handlers import *
 from document_schemas.likes_schema import *
 from document_schemas.user_schema import *
-from document_schemas.mutual_likes_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
 from bot.messages import *
@@ -26,11 +25,11 @@ def get_sorted_profiles_for_user(current_user):
 
     # Лайки, полученные текущим пользователем
     likes_received = get_likes_for_user(current_user_id)
-    liked_you_ids = {like[LIKE_FROM_ID_FIELD] for like in likes_received}
+    liked_you_ids = {like[LIKE_FIRST_ID] if like[LIKE_FIRST_ID] != current_user_id else like[LIKE_SECOND_ID] for like in likes_received}
 
     # Лайки, которые поставил текущий пользователь
     likes_by_user = get_likes_by_user(current_user_id)
-    liked_by_user_ids = {like[LIKE_TO_ID_FIELD] for like in likes_by_user}
+    liked_by_user_ids = {like[LIKE_FIRST_ID] if like[LIKE_FIRST_ID] != current_user_id else like[LIKE_SECOND_ID] for like in likes_by_user}
 
     shown_profiles = current_user.get(USER_VIEWED_PROFILES_FIELD, {})
 
@@ -62,7 +61,11 @@ def update_profile_view_timestamp(viewer_id, viewed_id):
 
 
 def like_user(from_user_id, to_user_id):
-    save_like(from_user_id, to_user_id)
+    save_like(from_user_id, to_user_id, True)
+
+
+def skip_user(from_user_id, to_user_id):
+    save_like(from_user_id, to_user_id, False)
 
 
 async def start_matching(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -124,6 +127,9 @@ async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE
         await query.message.reply_text(LIKE_MESSAGE)
         return await show_next_profile(update, context)
     elif action == BTN_SKIP_MATCH:
+        from_id = update.effective_user.id
+        to_id = context.user_data[FIELD_CURRENT_MATCH_ID]
+        skip_user(from_id, to_id)
         return await show_next_profile(update, context)
     elif action == BTN_BACK_FROM_MATCHING_SEARCH:
         await query.message.reply_text(BACK_TO_MENU_MASSAGE)
@@ -138,7 +144,7 @@ async def start_viewing_mutual_likes(update: Update, context: ContextTypes.DEFAU
 
     other_ids = []
     for like in mutual_likes:
-        other_id = like[MUTUAL_LIKES_USER1_ID_FIELD] if like[MUTUAL_LIKES_USER2_ID_FIELD] == user_id else like[MUTUAL_LIKES_USER2_ID_FIELD]
+        other_id = like[LIKE_FIRST_ID] if like[LIKE_SECOND_ID] == user_id else like[LIKE_SECOND_ID]
         other_ids.append(other_id)
 
     context.user_data[FIELD_MUTUAL_LIKES_LIST] = other_ids
