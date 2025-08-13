@@ -1,12 +1,7 @@
 import os
 import asyncio
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, KeyboardButton, Bot
-from telegram.error import TelegramError
-from telegram.ext import (
-    ApplicationBuilder, CommandHandler, ContextTypes,
-    MessageHandler, CallbackQueryHandler,
-    filters, ConversationHandler
-)
+from telegram import Update
+from telegram.ext import ContextTypes
 
 from bot.registration_service import *
 from document_schemas.tags_schema import *

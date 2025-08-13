@@ -1,13 +1,9 @@
 import json
 import os
-from dotenv import load_dotenv
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
-from pymongo import MongoClient
+from fastapi.responses import HTMLResponse, JSONResponse
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from functools import wraps
-from telegram import Update
-from telegram.ext import ContextTypes
+from telegram.ext import ContextTypes, filters
 
 from db_services.db_service import *
 from bot.bot import *
@@ -15,11 +11,10 @@ from bot.user_buttons import *
 from document_schemas.tags_schema import *
 from bot.protected_handlers import *
 from bot.matching_service import *
+from . import telegram_app
 
 # FastAPI-приложение
 app = FastAPI()
-
-telegram_app = None
 
 
 # Запуск Telegram-бота при старте FastAPI
@@ -33,8 +28,6 @@ async def start_bot():
     default_tags = read_tags()
     initialize_tags(default_tags)
     import_data_from_files()
-
-    telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
     registration_handler = ProtectedUsernameConversationHandler(
         entry_points=[
@@ -103,9 +96,9 @@ async def start_bot():
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
-    scheduler = AsyncIOScheduler()
-    scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)
-    scheduler.start()
+    # scheduler = AsyncIOScheduler()
+    # scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)
+    # scheduler.start()
 
     # запуск в фоне
     await telegram_app.initialize()
@@ -165,17 +158,16 @@ def get_tags(request: Request):
         """)
 
 
-def convert_likes_to_iso(likes):
-    for like in likes:
-        like['timestamp'] = like['timestamp'].isoformat()  # Преобразуем в ISO формат
-    return likes
+# def convert_likes_to_iso(likes):
+#     for like in likes:
+#         like['timestamp'] = like['timestamp'].isoformat()  # Преобразуем в ISO формат
+#     return likes
 
 
 @app.get("/likes", response_class=HTMLResponse)
 def get_likes(request: Request):
     accept_header = request.headers.get("accept", "")
     likes = get_all_likes()
-    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
 
     if "application/json" in accept_header:
         return JSONResponse(content=likes)
@@ -192,26 +184,3 @@ def get_likes(request: Request):
           </body>
         </html>
         """)
-
-
-@app.get("/mutual_likes", response_class=HTMLResponse)
-def get_mutual_likes(request: Request):
-    accept_header = request.headers.get("accept", "")
-    likes = get_all_mutual_likes()
-    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
-
-    if "application/json" in accept_header:
-        return JSONResponse(content=likes)
-
-    json_data = json.dumps(likes)
-    return HTMLResponse(content=f"""
-            <html>
-              <head>
-                <title>mutual likes</title>
-                <meta charset="utf-8" />
-              </head>
-              <body>
-                <pre>{json_data}</pre>
-              </body>
-            </html>
-            """)

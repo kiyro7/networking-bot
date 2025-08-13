@@ -41,7 +41,9 @@ NO_USERNAME_MESSAGE = "⛔ Установи username в Telegram чтобы пр
 # метчинг
 STARTED_SEARCH_MESSAGE = "Поиск начат! Ищем подходящие профили..."
 NO_MORE_PROFILES_TO_SHOW_MESSAGE = "Больше анкет пока нет"
+NO_PROFILES_TO_SHOW_MESSAGE = "Пока больше анкет нет, заходи попозже("
 LIKE_MESSAGE = "Лайк отправлен!"
 BACK_TO_MENU_MASSAGE = "Ты вернулся в меню"
 NO_MORE_MUTUAL_LIKES_TO_SHOW_MESSAGE = "Нет новых взаимных симпатий"
 NOT_MATCHING_COMMAND_MESSAGE = "Пожалуйста, используй кнопки ниже"
+NEW_MATCH_NOTIFICATION_MESSAGE = "💅🤩🥳💅🤩🥳💅🤩🥳\n      У тебя новый метч!\n💅🤩🥳💅🤩🥳💅🤩🥳"
