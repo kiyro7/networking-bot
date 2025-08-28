@@ -12,6 +12,8 @@ from document_schemas.tags_schema import *
 from bot.protected_handlers import *
 from bot.matching_service import *
 from . import telegram_app
+from statistics.tags_service import count_tag_popularity
+from db_services.db_statistics import get_tags_statistics
 
 # FastAPI-приложение
 app = FastAPI()
@@ -96,9 +98,9 @@ async def start_bot():
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
-    # scheduler = AsyncIOScheduler()
-    # scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)
-    # scheduler.start()
+    scheduler = AsyncIOScheduler()
+    scheduler.add_job(count_tag_popularity, "interval", hours=1)
+    scheduler.start()
 
     # запуск в фоне
     await telegram_app.initialize()
@@ -177,6 +179,28 @@ def get_likes(request: Request):
         <html>
           <head>
             <title>likes</title>
+            <meta charset="utf-8" />
+          </head>
+          <body>
+            <pre>{json_data}</pre>
+          </body>
+        </html>
+        """)
+
+
+@app.get("/tags_stat", response_class=HTMLResponse)
+def get_tags_stat(request: Request):
+    accept_header = request.headers.get("accept", "")
+    tags_stat = get_tags_statistics()
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=tags_stat)
+
+    json_data = json.dumps(tags_stat)
+    return HTMLResponse(content=f"""
+        <html>
+          <head>
+            <title>tags statistics</title>
             <meta charset="utf-8" />
           </head>
           <body>
