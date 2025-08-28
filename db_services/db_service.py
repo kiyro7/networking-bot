@@ -221,14 +221,3 @@ def get_likes_for_user(user_id):
     })
 
     return list(likes_received)
-
-
-# def get_viewed_profiles_by_user(user_id):
-#     likes_given = likes_collection.find({
-#         "$or": [
-#             {LIKE_FIRST_ID: user_id},
-#             {LIKE_SECOND_ID: user_id}
-#         ]
-#     })
-#
-#     return list(likes_given)

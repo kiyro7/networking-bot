@@ -14,7 +14,6 @@ from document_schemas.user_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
 from bot.messages import *
-from bot import send_message
 
 REPEAT_INTERVAL_MINUTES = 0.1
 SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
