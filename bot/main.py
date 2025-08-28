@@ -117,6 +117,20 @@ async def shutdown_bot():
     await telegram_app.shutdown()
 
 
+def get_html_text(title, data):
+    return f"""
+    <html>
+      <head>
+        <title>{title}</title>
+        <meta charset="utf-8" />
+      </head>
+      <body>
+        <pre>{data}</pre>
+      </body>
+    </html>
+    """
+
+
 @app.get("/users", response_class=HTMLResponse)
 def get_users(request: Request):
     # Проверим заголовки — если это XHR / API-запрос, вернем "голый JSON"
@@ -127,17 +141,7 @@ def get_users(request: Request):
     # Иначе отдадим HTML с JSON внутри и кастомным <title>
     users = get_all_users()
     json_data = json.dumps(users)
-    return HTMLResponse(content=f"""
-    <html>
-      <head>
-        <title>users</title>
-        <meta charset="utf-8" />
-      </head>
-      <body>
-        <pre>{json_data}</pre>
-      </body>
-    </html>
-    """)
+    return HTMLResponse(content=get_html_text("users", json_data))
 
 
 @app.get("/tags", response_class=HTMLResponse)
@@ -147,17 +151,7 @@ def get_tags(request: Request):
         return JSONResponse(content={TAGS_TAGS_FIELD: get_all_tags()})
     all_tags = get_all_tags()
     json_data = json.dumps({TAGS_TAGS_FIELD: all_tags})
-    return HTMLResponse(content=f"""
-        <html>
-          <head>
-            <title>tags</title>
-            <meta charset="utf-8" />
-          </head>
-          <body>
-            <pre>{json_data}</pre>
-          </body>
-        </html>
-        """)
+    return HTMLResponse(content=get_html_text("tags", json_data))
 
 
 # def convert_likes_to_iso(likes):
@@ -175,17 +169,7 @@ def get_likes(request: Request):
         return JSONResponse(content=likes)
 
     json_data = json.dumps(likes)
-    return HTMLResponse(content=f"""
-        <html>
-          <head>
-            <title>likes</title>
-            <meta charset="utf-8" />
-          </head>
-          <body>
-            <pre>{json_data}</pre>
-          </body>
-        </html>
-        """)
+    return HTMLResponse(content=get_html_text("likes", json_data))
 
 
 @app.get("/tags_stat", response_class=HTMLResponse)
@@ -197,14 +181,4 @@ def get_tags_stat(request: Request):
         return JSONResponse(content=tags_stat)
 
     json_data = json.dumps(tags_stat)
-    return HTMLResponse(content=f"""
-        <html>
-          <head>
-            <title>tags statistics</title>
-            <meta charset="utf-8" />
-          </head>
-          <body>
-            <pre>{json_data}</pre>
-          </body>
-        </html>
-        """)
+    return HTMLResponse(content=get_html_text("tags statistics", json_data))
