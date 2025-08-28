@@ -13,7 +13,7 @@ from bot.protected_handlers import *
 from bot.matching_service import *
 from . import telegram_app
 from statistics.tags_service import count_tag_popularity
-from db_services.db_statistics import get_tags_statistics
+from db_services.db_statistics import get_tags_statistics, get_and_write_users_count
 
 # FastAPI-приложение
 app = FastAPI()
@@ -100,6 +100,7 @@ async def start_bot():
 
     scheduler = AsyncIOScheduler()
     scheduler.add_job(count_tag_popularity, "interval", hours=1)
+    scheduler.add_job(get_and_write_users_count, "interval", minutes=20)
     scheduler.start()
 
     # запуск в фоне
@@ -182,3 +183,15 @@ def get_tags_stat(request: Request):
 
     json_data = json.dumps(tags_stat)
     return HTMLResponse(content=get_html_text("tags statistics", json_data))
+
+
+@app.get("/users_count", response_class=HTMLResponse)
+def get_tags_stat(request: Request):
+    accept_header = request.headers.get("accept", "")
+    users_stat = get_and_write_users_count()
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=users_stat)
+
+    json_data = json.dumps(users_stat)
+    return HTMLResponse(content=get_html_text("users count", json_data))
