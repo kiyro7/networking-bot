@@ -7,6 +7,7 @@ from bot.user_buttons import *
 from bot.bot_buttons import *
 from bot.user_data_fields import *
 from document_schemas.user_schema import *
+from db_services.db_statistics import get_and_write_users_count
 
 
 # Этапы регистрации
@@ -18,7 +19,7 @@ MIN_AGE, MAX_AGE = 1, 100
 MAX_TEXT_LENGTH = 200  # Максимальное количество символов для текстовых полей
 MAX_PHOTO_MB = 2       # Максимальный размер фото в мегабайтах
 
-START_IMAGE_PATH = "src/img/start_image.png"
+# START_IMAGE_PATH = "src/img/start_image.png"
 
 
 def is_text_too_long(text: str) -> bool:
@@ -58,12 +59,12 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if FIELD_CURRENT_STATE in context.user_data:
         del context.user_data[FIELD_CURRENT_STATE]
 
-    # await update.message.reply_text(START_MESSAGE)
-    await update.message.reply_photo(
-        photo=open(START_IMAGE_PATH, mode="rb"),  # локальный файл
-        caption=START_MESSAGE,  # текст под фото
-        reply_markup=reply_markup
-    )
+    await update.message.reply_text(f"Привет, нас тут уже {get_and_write_users_count()}!\n\n" + START_MESSAGE, reply_markup=reply_markup)
+    # await update.message.reply_photo(
+    #     photo=open(START_IMAGE_PATH, mode="rb"),  # локальный файл
+    #     caption=START_MESSAGE,  # текст под фото
+    #     reply_markup=reply_markup
+    # )
     return ConversationHandler.END
 
 
