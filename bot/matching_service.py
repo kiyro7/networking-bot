@@ -14,6 +14,7 @@ from document_schemas.user_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
 from bot.messages import *
+from db_services.db_statistics import mark_user_active_today
 
 REPEAT_INTERVAL_MINUTES = 0.1
 SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
@@ -26,6 +27,7 @@ def get_sorted_profiles_for_user(current_user):
     - все остальные"""
     all_users = get_all_users()
     current_user_id = current_user[USER_ID_FIELD]
+    mark_user_active_today(current_user_id)
 
     # Лайки, полученные текущим пользователем
     likes_received = get_likes_for_user(current_user_id)
@@ -62,17 +64,20 @@ def update_profile_view_timestamp(viewer_id, viewed_id):
 
 
 async def like_user(from_user_id, to_user_id, context):
+    mark_user_active_today(from_user_id)
     if save_like(from_user_id, to_user_id, True):
         await context.bot.send_message(chat_id=from_user_id, text=NEW_MATCH_NOTIFICATION_MESSAGE)
         await context.bot.send_message(chat_id=to_user_id, text=NEW_MATCH_NOTIFICATION_MESSAGE)
 
 
 def skip_user(from_user_id, to_user_id):
+    mark_user_active_today(from_user_id)
     save_like(from_user_id, to_user_id, False)
 
 
 async def start_matching(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
+    mark_user_active_today(user_id)
     user = get_user_by_id(user_id)
     await context.bot.send_message(chat_id=user_id, text=STARTED_SEARCH_MESSAGE)
     context.user_data[FIELD_USER_MATCHES] = get_sorted_profiles_for_user(user)
@@ -125,6 +130,7 @@ async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE
     query = update.callback_query
     await query.answer()
     action = query.data
+    mark_user_active_today(update.effective_user.id)
 
     if action == BTN_LIKE_MATCH:
         from_id = update.effective_user.id
@@ -146,6 +152,7 @@ async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 async def start_viewing_mutual_likes(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
+    mark_user_active_today(user_id)
     mutual_likes = get_mutual_likes_for_user(user_id)
 
     other_ids = []
@@ -162,6 +169,7 @@ async def start_viewing_mutual_likes(update: Update, context: ContextTypes.DEFAU
 async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TYPE):
     users = context.user_data.get(FIELD_MUTUAL_LIKES_LIST, [])
     index = context.user_data.get(FIELD_MUTUAL_LIKES_INDEX, 0)
+    mark_user_active_today(update.effective_user.id)
 
     if index >= len(users):
         await update.message.reply_text(NO_MORE_MUTUAL_LIKES_TO_SHOW_MESSAGE, reply_markup=get_main_keyboard(True))
@@ -201,6 +209,7 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
 
 async def handle_mutual_likes_navigation(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
+    mark_user_active_today(update.effective_user.id)
 
     if text == BTN_VIEW_NEXT_MATCH:
         return await show_next_mutual_like(update, context)

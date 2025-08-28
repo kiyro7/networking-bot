@@ -8,10 +8,12 @@ from document_schemas.tags_schema import *
 from bot.matching_service import *
 from bot.messages import *
 from db_services.db_service import *
+from db_services.db_statistics import mark_user_active_today
 
 
 async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
+    mark_user_active_today(user_id)
     user_data = get_user_by_id(user_id)
     if not user_data:
         await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
@@ -24,6 +26,7 @@ async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     user_id = update.effective_user.id
+    mark_user_active_today(user_id)
 
     if text == BTN_MY_FORM:
         user_data = get_user_by_id(user_id)

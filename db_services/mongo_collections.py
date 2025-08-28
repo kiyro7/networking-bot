@@ -6,3 +6,4 @@ TAGS_FILE_PATH = "./tags.txt"
 
 TAGS_STATISTICS_COLLECTION = "tags_popularity"
 USERS_STATISTICS_COLLECTION = "users_count"
+DAILY_USERS_COLLECTION = "daily_users"
