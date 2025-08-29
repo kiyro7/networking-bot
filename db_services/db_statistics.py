@@ -14,7 +14,11 @@ def get_tags_statistics():
 
 def get_and_write_users_count():
     users_count = users_collection.count_documents({})
-    users_count_collection.insert_one({"users_count": users_count})
+    users_count_collection.update_one(
+        {"_id": "unique_identifier"},  # Уникальный идентификатор для записи
+        {"$set": {"users_count": users_count}},  # Обновление поля users_count
+        upsert=True  # Вставка, если запись не найдена
+    )
     return users_count
 
 

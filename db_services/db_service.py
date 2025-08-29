@@ -255,7 +255,7 @@ def import_data_from_files():
             if data:
                 users_count_collection.delete_many({})
                 users_count_collection.insert_many(data)
-        print(f"✅ Импортировано статистики по пользователям: {len(data)}")
+        print(f"✅ Импортировано количеств пользователей: {len(data)}")
 
     if os.path.exists(DAILY_USERS_STAT_DUMP_FILE):
         with open(DAILY_USERS_STAT_DUMP_FILE, "r", encoding="utf-8") as f:
