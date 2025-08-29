@@ -46,7 +46,7 @@ def get_sorted_profiles_for_user(current_user):
         if last_viewed:
             last_time = datetime.fromisoformat(last_viewed)
             if datetime.utcnow() - last_time < timedelta(minutes=REPEAT_INTERVAL_MINUTES):
-                viewed_profiles.append(user)
+                # viewed_profiles.append(user)
                 continue
         eligible_profiles.append(user)
 
@@ -55,9 +55,10 @@ def get_sorted_profiles_for_user(current_user):
 
     random.shuffle(liked_you_profiles)
     random.shuffle(other_profiles)
-    random.shuffle(viewed_profiles)
+    # random.shuffle(viewed_profiles)
 
-    return liked_you_profiles + other_profiles + viewed_profiles
+    # return liked_you_profiles + other_profiles + viewed_profiles
+    return liked_you_profiles + other_profiles
 
 
 def update_profile_view_timestamp(viewer_id, viewed_id):
