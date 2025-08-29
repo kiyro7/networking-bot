@@ -17,7 +17,7 @@ from bot.messages import *
 from db_services.db_statistics import mark_user_active_today, count_match, count_reaction
 from db_services import users_matches_likes_count_collection
 
-REPEAT_INTERVAL_MINUTES = 0.1
+REPEAT_INTERVAL_MINUTES = 30
 SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
 
 

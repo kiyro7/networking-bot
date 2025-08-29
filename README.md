@@ -3,29 +3,48 @@
 
 # Взаимодействие
 - тг бот
-- просмотр пользователей: `http://localhost:8000/users`
-- просмотр тегов: `http://127.0.0.1:8000/tags`
-- просмотр лайков: `http://127.0.0.1:8000/likes`
-- запуск тестов: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`
-- ручной просмотр содержимого бд:
+
+## Просмотр БД
+- пользователи: `http://localhost:8000/users`
+- теги: `http://127.0.0.1:8000/tags`
+- лайки: `http://127.0.0.1:8000/likes`
+
+### Просмотр статистики
+- статистика тегов: `http://localhost:8000/tags_stat`
+- количество анкет пользователей: `http://localhost:8000/users_count`
+- количество ежедневных пользователей: `http://localhost:8000/users_daily`
+- статистика по лайкам/метчам пользователей: `http://localhost:8000/users_stat`
+
+### Ручной просмотр содержимого БД:
   - `docker exec -it networking-bot-mongo-1 mongosh`
   - `use tg_networking_bot`
   - `show collections`
 
-# Выкат в прод:
-- поменять интервал поиска метчей (`scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)`) в `bot/main.py`
-- поменять `REPEAT_INTERVAL_MINUTES` в `bot/matching_service.py`
+(- запуск тестов: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`)
+
+# ~~Выкат в прод:~~ (сделано)
+- увеличить `REPEAT_INTERVAL_MINUTES` в `bot/matching_service.py`
 
 # Launch
 `docker-compose up`
 
 # Interaction
 - Telegram bot
-- view users: `http://localhost:8000/users`
-- view tags: `http://127.0.0.1:8000/tags`
-- view likes: `http://127.0.0.1:8000/likes`
-- run tests: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`
-- manual view of the database contents:
+
+## Database Viewing
+- Users: `http://localhost:8000/users`
+- Tags: `http://127.0.0.1:8000/tags`
+- Likes: `http://127.0.0.1:8000/likes`
+
+### Statistics Viewing
+- Tag statistics: `http://localhost:8000/tags_stat`
+- Number of user profiles: `http://localhost:8000/users_count`
+- Number of daily users: `http://localhost:8000/users_daily`
+- User likes/matches statistics: `http://localhost:8000/users_stat`
+
+### Manual database content viewing:
   - `docker exec -it networking-bot-mongo-1 mongosh`
   - `use tg_networking_bot`
   - `show collections`
+
+(- Run tests: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`)
