@@ -14,7 +14,8 @@ from document_schemas.user_schema import *
 from bot.user_buttons import *
 from bot.user_data_fields import *
 from bot.messages import *
-from db_services.db_statistics import mark_user_active_today
+from db_services.db_statistics import mark_user_active_today, count_match, count_reaction
+from db_services import users_matches_likes_count_collection
 
 REPEAT_INTERVAL_MINUTES = 0.1
 SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
@@ -65,13 +66,23 @@ def update_profile_view_timestamp(viewer_id, viewed_id):
 
 async def like_user(from_user_id, to_user_id, context):
     mark_user_active_today(from_user_id)
+    count_reaction(from_user_id, to_user_id, True)
     if save_like(from_user_id, to_user_id, True):
+        count_match(from_user_id, to_user_id)
         await context.bot.send_message(chat_id=from_user_id, text=NEW_MATCH_NOTIFICATION_MESSAGE)
         await context.bot.send_message(chat_id=to_user_id, text=NEW_MATCH_NOTIFICATION_MESSAGE)
 
 
 def skip_user(from_user_id, to_user_id):
     mark_user_active_today(from_user_id)
+
+    # проверяем, есть ли уже лайк
+    user_stats = users_matches_likes_count_collection.find_one({"user_id": from_user_id})
+    if user_stats and to_user_id in user_stats.get("liked_ids", []):
+        # юзер уже лайкнул — не пишем skip
+        return
+
+    count_reaction(from_user_id, to_user_id, False)
     save_like(from_user_id, to_user_id, False)
 
 
@@ -105,8 +116,19 @@ async def show_next_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data[FIELD_CURRENT_MATCH_INDEX] = index + 1
 
     text = get_user_profile_text(match)
+
+    # Проверяем, лайкал ли уже юзер этого кандидата
+    user_stats = users_matches_likes_count_collection.find_one({"user_id": update.effective_user.id})
+    liked_ids = user_stats.get("liked_ids", []) if user_stats else []
+    if match[USER_ID_FIELD] in liked_ids:
+        like_button_text = "Убрать лайк"
+        like_callback = "remove_like"
+    else:
+        like_button_text = BTN_LIKE_PERSON
+        like_callback = BTN_LIKE_MATCH
+
     keyboard = InlineKeyboardMarkup([
-        [InlineKeyboardButton(BTN_LIKE_PERSON, callback_data=BTN_LIKE_MATCH)],
+        [InlineKeyboardButton(like_button_text, callback_data=like_callback)],
         [InlineKeyboardButton(BTN_SKIP_PERSON, callback_data=BTN_SKIP_MATCH)]
     ])
 
@@ -131,16 +153,19 @@ async def handle_match_action(update: Update, context: ContextTypes.DEFAULT_TYPE
     await query.answer()
     action = query.data
     mark_user_active_today(update.effective_user.id)
+    from_id = update.effective_user.id
+    to_id = context.user_data[FIELD_CURRENT_MATCH_ID]
 
     if action == BTN_LIKE_MATCH:
-        from_id = update.effective_user.id
-        to_id = context.user_data[FIELD_CURRENT_MATCH_ID]
         await like_user(from_id, to_id, context)
         await query.message.reply_text(LIKE_MESSAGE)
         return await show_next_profile(update, context)
+    elif action == "remove_like":
+        # удаляем лайк
+        remove_like(from_id, to_id)
+        await query.message.reply_text("Лайк убран")
+        return await show_next_profile(update, context)
     elif action == BTN_SKIP_MATCH:
-        from_id = update.effective_user.id
-        to_id = context.user_data[FIELD_CURRENT_MATCH_ID]
         skip_user(from_id, to_id)
         return await show_next_profile(update, context)
     elif action == BTN_BACK_FROM_MATCHING_SEARCH:

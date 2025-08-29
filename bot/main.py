@@ -14,7 +14,8 @@ from bot.protected_handlers import *
 from bot.matching_service import *
 from . import telegram_app
 from statistics.tags_service import count_tag_popularity
-from db_services.db_statistics import get_tags_statistics, get_and_write_users_count, finalize_daily_user_count, get_daily_user_count, get_all_daily_history
+from db_services.db_statistics import get_tags_statistics, get_and_write_users_count, finalize_daily_user_count, \
+    get_daily_user_count, get_all_daily_history, get_all_users_stats
 
 # FastAPI-приложение
 app = FastAPI()
@@ -102,8 +103,8 @@ async def start_bot():
     scheduler = AsyncIOScheduler()
     scheduler.add_job(count_tag_popularity, "interval", hours=1)
     scheduler.add_job(get_and_write_users_count, "interval", minutes=20)
-    scheduler.add_job(finalize_daily_user_count, "cron", args=[datetime.utcnow().strftime("%Y-%m-%d")], hour=3, minute=0)  # раз в сутки
-    # scheduler.add_job(finalize_daily_user_count, "interval", args=[datetime.utcnow().strftime("%Y-%m-%d")], seconds=20)  # раз в сутки
+    scheduler.add_job(finalize_daily_user_count, "cron", args=[datetime.utcnow().strftime("%Y-%m-%d")], minute=5)  # раз в час
+    # scheduler.add_job(finalize_daily_user_count, "interval", args=[datetime.utcnow().strftime("%Y-%m-%d")], seconds=20)
     scheduler.start()
 
     # запуск в фоне
@@ -189,7 +190,7 @@ def get_tags_stat(request: Request):
 
 
 @app.get("/users_count", response_class=HTMLResponse)
-def get_users_stat(request: Request):
+def get_users_count(request: Request):
     accept_header = request.headers.get("accept", "")
     users_stat = get_and_write_users_count()
 
@@ -216,3 +217,14 @@ def get_users_daily_stat(request: Request):
     json_data = json.dumps(users_stat)
     return HTMLResponse(content=get_html_text("users daily count", json_data))
 
+
+@app.get("/users_stat", response_class=HTMLResponse)
+def get_users_stat(request: Request):
+    accept_header = request.headers.get("accept", "")
+    users_stat = get_all_users_stats()
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=users_stat)
+
+    json_data = json.dumps(users_stat)
+    return HTMLResponse(content=get_html_text("users stats", json_data))
