@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from db_services import tags_statistics_collection, users_statistics_collection, users_collection, daily_users_collection, users_matches_likes_count_collection
+from db_services import tags_statistics_collection, users_count_collection, users_collection, daily_users_collection, users_stat_collection
 
 
 def write_tags_statistics_to_db(tags_dict):
@@ -14,7 +14,7 @@ def get_tags_statistics():
 
 def get_and_write_users_count():
     users_count = users_collection.count_documents({})
-    users_statistics_collection.insert_one({"users_count": users_count})
+    users_count_collection.insert_one({"users_count": users_count})
     return users_count
 
 
@@ -64,7 +64,7 @@ def get_all_daily_history():
 
 def count_match(first_user_id, second_user_id):
     """ записывает в бд, что у юзера 1 случился метч с 2, и что у 2 случился метч с 1 """
-    users_matches_likes_count_collection.update_one(
+    users_stat_collection.update_one(
         {"user_id": first_user_id},
         {
             "$addToSet": {"matches_ids": second_user_id},
@@ -73,7 +73,7 @@ def count_match(first_user_id, second_user_id):
         upsert=True
     )
 
-    users_matches_likes_count_collection.update_one(
+    users_stat_collection.update_one(
         {"user_id": second_user_id},
         {
             "$addToSet": {"matches_ids": first_user_id},
@@ -86,7 +86,7 @@ def count_match(first_user_id, second_user_id):
 def count_reaction(from_user_id, to_user_id, reaction):
     """ записывает реакцию пользователя в соответствующее поле - скип (reaction=False) или лайк (reaction=True)"""
     if reaction:  # лайк
-        users_matches_likes_count_collection.update_one(
+        users_stat_collection.update_one(
             {"user_id": from_user_id},
             {
                 "$addToSet": {"liked_ids": to_user_id},
@@ -96,7 +96,7 @@ def count_reaction(from_user_id, to_user_id, reaction):
             upsert=True
         )
     else:  # скип
-        users_matches_likes_count_collection.update_one(
+        users_stat_collection.update_one(
             {"user_id": from_user_id},
             {
                 "$addToSet": {"skip_ids": to_user_id},
@@ -124,7 +124,10 @@ def get_all_users_stats():
     ]
     """
     stats = []
-    for doc in users_matches_likes_count_collection.find({}):
+    for doc in users_stat_collection.find({}):
+        a = doc.get("updated_at", [])
+        if a:
+            a = a.isoformat()
         stats.append({
             "user_id": doc["user_id"],
             "matches_count": len(doc.get("matches_ids", [])),
@@ -133,6 +136,7 @@ def get_all_users_stats():
             "matches_ids": doc.get("matches_ids", []),
             "liked_ids": doc.get("liked_ids", []),
             "skip_ids": doc.get("skip_ids", []),
+            "updated_at": a,
         })
     return stats
 

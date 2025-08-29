@@ -2,7 +2,8 @@ import json
 import os
 from datetime import datetime
 
-from . import users_collection, tags_collection, likes_collection, users_matches_likes_count_collection
+from . import users_collection, tags_collection, likes_collection, tags_statistics_collection, \
+    users_count_collection, daily_users_collection, users_stat_collection
 from document_schemas.user_schema import *
 from document_schemas.tags_schema import *
 from document_schemas.likes_schema import *
@@ -130,18 +131,18 @@ def remove_like(from_user_id, to_user_id):
         )
 
     # убираем из liked_ids
-    users_matches_likes_count_collection.update_one(
+    users_stat_collection.update_one(
         {"user_id": from_user_id},
         {"$pull": {"liked_ids": to_user_id}}
     )
 
     # если был матч → удаляем у обоих
     if (like_doc.get(LIKE_FIRST_DECISION) and like_doc.get(LIKE_SECOND_DECISION)):
-        users_matches_likes_count_collection.update_one(
+        users_stat_collection.update_one(
             {"user_id": from_user_id},
             {"$pull": {"matches_ids": to_user_id}}
         )
-        users_matches_likes_count_collection.update_one(
+        users_stat_collection.update_one(
             {"user_id": to_user_id},
             {"$pull": {"matches_ids": from_user_id}}
         )
@@ -183,8 +184,14 @@ def export_data_to_files():
     users = get_all_users()
     tags = get_all_tags()
     likes = get_all_likes()
-    # for like in likes:
-    #     like[LIKES_TIMESTAMP_FIELD] = like[LIKES_TIMESTAMP_FIELD].isoformat()
+    tags_stats = list(tags_statistics_collection.find({}, {"_id": 0}))
+    users_stats = list(users_count_collection.find({}, {"_id": 0}))
+    daily_users = list(daily_users_collection.find({}, {"_id": 0}))
+    users_stat = list(users_stat_collection.find({}, {"_id": 0}))
+    for item in daily_users:
+        item["updated_at"] = item["updated_at"].isoformat()
+    for item in users_stat:
+        item["updated_at"] = item["updated_at"].isoformat()
 
     with open(TAGS_BACKUP_FILE, "w+", encoding="utf-8") as f:
         json.dump({TAGS_TAGS_FIELD: tags}, f, ensure_ascii=False, indent=4)
@@ -192,6 +199,17 @@ def export_data_to_files():
         json.dump(users, f, ensure_ascii=False, indent=4)
     with open(LIKES_DUMP_FILE, "w+", encoding="utf-8") as f:
         json.dump(likes, f, ensure_ascii=False, indent=4)
+    with open(TAGS_STAT_DUMP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(tags_stats, f, ensure_ascii=False, indent=4)
+
+    with open(USERS_COUNT_DUMP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(users_stats, f, ensure_ascii=False, indent=4)
+
+    with open(DAILY_USERS_STAT_DUMP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(daily_users, f, ensure_ascii=False, indent=4)
+
+    with open(USERS_STAT_DUMP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(users_stat, f, ensure_ascii=False, indent=4)
     print("✅ Данные успешно сохранены в файлы")
 
 
@@ -222,6 +240,42 @@ def import_data_from_files():
             likes = json.load(f)
             save_likes(likes)
         print(f"✅ Импортировано лайков: {len(likes)}")
+
+    if os.path.exists(TAGS_STAT_DUMP_FILE):
+        with open(TAGS_STAT_DUMP_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if data:
+                tags_statistics_collection.delete_many({})
+                tags_statistics_collection.insert_many(data)
+        print(f"✅ Импортировано статистики по тегам: {len(data)}")
+
+    if os.path.exists(USERS_COUNT_DUMP_FILE):
+        with open(USERS_COUNT_DUMP_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if data:
+                users_count_collection.delete_many({})
+                users_count_collection.insert_many(data)
+        print(f"✅ Импортировано статистики по пользователям: {len(data)}")
+
+    if os.path.exists(DAILY_USERS_STAT_DUMP_FILE):
+        with open(DAILY_USERS_STAT_DUMP_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if data:
+                for item in data:
+                    item["updated_at"] = datetime.fromisoformat(item["updated_at"])
+                daily_users_collection.delete_many({})
+                daily_users_collection.insert_many(data)
+        print(f"✅ Импортировано daily users: {len(data)}")
+
+    if os.path.exists(USERS_STAT_DUMP_FILE):
+        with open(USERS_STAT_DUMP_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if data:
+                for item in data:
+                    item["updated_at"] = datetime.fromisoformat(item["updated_at"])
+                users_stat_collection.delete_many({})
+                users_stat_collection.insert_many(data)
+        print(f"✅ Импортировано статистики лайков/матчей: {len(data)}")
 
 
 def get_mutual_likes_for_user(user_id):

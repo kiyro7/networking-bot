@@ -15,7 +15,7 @@ from bot.user_buttons import *
 from bot.user_data_fields import *
 from bot.messages import *
 from db_services.db_statistics import mark_user_active_today, count_match, count_reaction
-from db_services import users_matches_likes_count_collection
+from db_services import users_stat_collection
 
 REPEAT_INTERVAL_MINUTES = 30
 SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
@@ -78,7 +78,7 @@ def skip_user(from_user_id, to_user_id):
     mark_user_active_today(from_user_id)
 
     # проверяем, есть ли уже лайк
-    user_stats = users_matches_likes_count_collection.find_one({"user_id": from_user_id})
+    user_stats = users_stat_collection.find_one({"user_id": from_user_id})
     if user_stats and to_user_id in user_stats.get("liked_ids", []):
         # юзер уже лайкнул — не пишем skip
         return
@@ -119,7 +119,7 @@ async def show_next_profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = get_user_profile_text(match)
 
     # Проверяем, лайкал ли уже юзер этого кандидата
-    user_stats = users_matches_likes_count_collection.find_one({"user_id": update.effective_user.id})
+    user_stats = users_stat_collection.find_one({"user_id": update.effective_user.id})
     liked_ids = user_stats.get("liked_ids", []) if user_stats else []
     if match[USER_ID_FIELD] in liked_ids:
         like_button_text = "Убрать лайк"
