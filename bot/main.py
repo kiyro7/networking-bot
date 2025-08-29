@@ -1,13 +1,10 @@
 import json
 import os
-from dotenv import load_dotenv
+from datetime import datetime
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
-from pymongo import MongoClient
+from fastapi.responses import HTMLResponse, JSONResponse
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from functools import wraps
-from telegram import Update
-from telegram.ext import ContextTypes
+from telegram.ext import ContextTypes, filters
 
 from db_services.db_service import *
 from bot.bot import *
@@ -15,11 +12,13 @@ from bot.user_buttons import *
 from document_schemas.tags_schema import *
 from bot.protected_handlers import *
 from bot.matching_service import *
+from . import telegram_app
+from statistics.tags_service import count_tag_popularity
+from db_services.db_statistics import get_tags_statistics, get_and_write_users_count, finalize_daily_user_count, \
+    get_daily_user_count, get_all_daily_history, get_all_users_stats
 
 # FastAPI-приложение
 app = FastAPI()
-
-telegram_app = None
 
 
 # Запуск Telegram-бота при старте FastAPI
@@ -33,8 +32,6 @@ async def start_bot():
     default_tags = read_tags()
     initialize_tags(default_tags)
     import_data_from_files()
-
-    telegram_app = ApplicationBuilder().token(os.getenv("TELEGRAM_TOKEN")).build()
 
     registration_handler = ProtectedUsernameConversationHandler(
         entry_points=[
@@ -104,7 +101,10 @@ async def start_bot():
     telegram_app.add_handler(ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
 
     scheduler = AsyncIOScheduler()
-    scheduler.add_job(check_and_save_mutual_likes, "interval", seconds=5)
+    scheduler.add_job(count_tag_popularity, "interval", hours=1)
+    scheduler.add_job(get_and_write_users_count, "interval", minutes=20)
+    scheduler.add_job(finalize_daily_user_count, "cron", args=[datetime.utcnow().strftime("%Y-%m-%d")], minute=5)  # раз в час
+    # scheduler.add_job(finalize_daily_user_count, "interval", args=[datetime.utcnow().strftime("%Y-%m-%d")], seconds=20)
     scheduler.start()
 
     # запуск в фоне
@@ -122,6 +122,20 @@ async def shutdown_bot():
     await telegram_app.shutdown()
 
 
+def get_html_text(title, data):
+    return f"""
+    <html>
+      <head>
+        <title>{title}</title>
+        <meta charset="utf-8" />
+      </head>
+      <body>
+        <pre>{data}</pre>
+      </body>
+    </html>
+    """
+
+
 @app.get("/users", response_class=HTMLResponse)
 def get_users(request: Request):
     # Проверим заголовки — если это XHR / API-запрос, вернем "голый JSON"
@@ -132,17 +146,7 @@ def get_users(request: Request):
     # Иначе отдадим HTML с JSON внутри и кастомным <title>
     users = get_all_users()
     json_data = json.dumps(users)
-    return HTMLResponse(content=f"""
-    <html>
-      <head>
-        <title>users</title>
-        <meta charset="utf-8" />
-      </head>
-      <body>
-        <pre>{json_data}</pre>
-      </body>
-    </html>
-    """)
+    return HTMLResponse(content=get_html_text("users", json_data))
 
 
 @app.get("/tags", response_class=HTMLResponse)
@@ -152,66 +156,75 @@ def get_tags(request: Request):
         return JSONResponse(content={TAGS_TAGS_FIELD: get_all_tags()})
     all_tags = get_all_tags()
     json_data = json.dumps({TAGS_TAGS_FIELD: all_tags})
-    return HTMLResponse(content=f"""
-        <html>
-          <head>
-            <title>tags</title>
-            <meta charset="utf-8" />
-          </head>
-          <body>
-            <pre>{json_data}</pre>
-          </body>
-        </html>
-        """)
+    return HTMLResponse(content=get_html_text("tags", json_data))
 
 
-def convert_likes_to_iso(likes):
-    for like in likes:
-        like['timestamp'] = like['timestamp'].isoformat()  # Преобразуем в ISO формат
-    return likes
+# def convert_likes_to_iso(likes):
+#     for like in likes:
+#         like['timestamp'] = like['timestamp'].isoformat()  # Преобразуем в ISO формат
+#     return likes
 
 
 @app.get("/likes", response_class=HTMLResponse)
 def get_likes(request: Request):
     accept_header = request.headers.get("accept", "")
     likes = get_all_likes()
-    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
 
     if "application/json" in accept_header:
         return JSONResponse(content=likes)
 
     json_data = json.dumps(likes)
-    return HTMLResponse(content=f"""
-        <html>
-          <head>
-            <title>likes</title>
-            <meta charset="utf-8" />
-          </head>
-          <body>
-            <pre>{json_data}</pre>
-          </body>
-        </html>
-        """)
+    return HTMLResponse(content=get_html_text("likes", json_data))
 
 
-@app.get("/mutual_likes", response_class=HTMLResponse)
-def get_mutual_likes(request: Request):
+@app.get("/tags_stat", response_class=HTMLResponse)
+def get_tags_stat(request: Request):
     accept_header = request.headers.get("accept", "")
-    likes = get_all_mutual_likes()
-    likes = convert_likes_to_iso(likes)  # Преобразуем временные метки
+    tags_stat = get_tags_statistics()
 
     if "application/json" in accept_header:
-        return JSONResponse(content=likes)
+        return JSONResponse(content=tags_stat)
 
-    json_data = json.dumps(likes)
-    return HTMLResponse(content=f"""
-            <html>
-              <head>
-                <title>mutual likes</title>
-                <meta charset="utf-8" />
-              </head>
-              <body>
-                <pre>{json_data}</pre>
-              </body>
-            </html>
-            """)
+    json_data = json.dumps(tags_stat)
+    return HTMLResponse(content=get_html_text("tags statistics", json_data))
+
+
+@app.get("/users_count", response_class=HTMLResponse)
+def get_users_count(request: Request):
+    accept_header = request.headers.get("accept", "")
+    users_stat = get_and_write_users_count()
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=users_stat)
+
+    json_data = json.dumps(users_stat)
+    return HTMLResponse(content=get_html_text("users count", json_data))
+
+
+@app.get("/users_daily", response_class=HTMLResponse)
+def get_users_daily_stat(request: Request):
+    accept_header = request.headers.get("accept", "")
+    # users_stat = get_daily_user_count(datetime.utcnow().strftime("%Y-%m-%d"))
+    users_stat = get_all_daily_history()
+    print(users_stat)
+    for item in users_stat:
+        item["updated_at"] = item["updated_at"].isoformat()
+
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=users_stat)
+
+    json_data = json.dumps(users_stat)
+    return HTMLResponse(content=get_html_text("users daily count", json_data))
+
+
+@app.get("/users_stat", response_class=HTMLResponse)
+def get_users_stat(request: Request):
+    accept_header = request.headers.get("accept", "")
+    users_stat = get_all_users_stats()
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=users_stat)
+
+    json_data = json.dumps(users_stat)
+    return HTMLResponse(content=get_html_text("users stats", json_data))

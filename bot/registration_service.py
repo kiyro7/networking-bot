@@ -7,6 +7,7 @@ from bot.user_buttons import *
 from bot.bot_buttons import *
 from bot.user_data_fields import *
 from document_schemas.user_schema import *
+from db_services.db_statistics import get_and_write_users_count, mark_user_active_today
 
 
 # Этапы регистрации
@@ -18,7 +19,7 @@ MIN_AGE, MAX_AGE = 1, 100
 MAX_TEXT_LENGTH = 200  # Максимальное количество символов для текстовых полей
 MAX_PHOTO_MB = 2       # Максимальный размер фото в мегабайтах
 
-START_IMAGE_PATH = "src/img/start_image.png"
+# START_IMAGE_PATH = "src/img/start_image.png"
 
 
 def is_text_too_long(text: str) -> bool:
@@ -53,17 +54,18 @@ def get_main_keyboard(user_registered: bool, user_views_form: bool = False) -> R
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
+    mark_user_active_today(user_id)
     is_registered = bool(get_user_by_id(user_id))
     reply_markup = get_main_keyboard(is_registered)
     if FIELD_CURRENT_STATE in context.user_data:
         del context.user_data[FIELD_CURRENT_STATE]
 
-    # await update.message.reply_text(START_MESSAGE)
-    await update.message.reply_photo(
-        photo=open(START_IMAGE_PATH, mode="rb"),  # локальный файл
-        caption=START_MESSAGE,  # текст под фото
-        reply_markup=reply_markup
-    )
+    await update.message.reply_text(f"Привет, нас тут уже {get_and_write_users_count()}!\n\n" + START_MESSAGE, reply_markup=reply_markup)
+    # await update.message.reply_photo(
+    #     photo=open(START_IMAGE_PATH, mode="rb"),  # локальный файл
+    #     caption=START_MESSAGE,  # текст под фото
+    #     reply_markup=reply_markup
+    # )
     return ConversationHandler.END
 
 
@@ -73,6 +75,7 @@ async def handle_special_buttons(update, context):
 
     text = update.message.text
     current_state = context.user_data.get(FIELD_CURRENT_STATE)
+    mark_user_active_today(update.effective_user.id)
 
     # Разрешённые действия
     if text == BTN_CANCEL:
@@ -111,6 +114,7 @@ def get_registration_keyboard(extra_buttons: list[str] = None) -> ReplyKeyboardM
 
 async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    mark_user_active_today(update.effective_user.id)
     context.user_data[FIELD_REGISTRATION] = {
         USER_ID_FIELD: user.id,
         USER_USERNAME_FIELD: user.username or None
@@ -123,6 +127,7 @@ async def register(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
@@ -139,6 +144,7 @@ async def name_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
@@ -159,6 +165,7 @@ async def age_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     context.user_data[FIELD_REGISTRATION][USER_AGE_FIELD] = None
     await update.message.reply_text(OCCUPATION_MESSAGE, reply_markup=get_registration_keyboard([BTN_SKIP]))
     context.user_data[FIELD_CURRENT_STATE] = OCCUPATION
@@ -166,6 +173,7 @@ async def skip_age(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
@@ -183,6 +191,7 @@ async def occupation_received(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 
 async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     context.user_data[FIELD_REGISTRATION][USER_OCCUPATION_FIELD] = None
     context.user_data[FIELD_TAG_PAGE] = 0
     context.user_data[FIELD_CURRENT_STATE] = TAGS
@@ -191,6 +200,7 @@ async def skip_occupation(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, page: int):
+    mark_user_active_today(update.effective_user.id)
     all_tags = get_all_tags()
     selected_tags = context.user_data.get(FIELD_SELECTED_TAGS, [])
     total_pages = (len(all_tags) - 1) // TAGS_PER_PAGE + 1
@@ -231,6 +241,7 @@ async def send_tags_page(update: Update, context: ContextTypes.DEFAULT_TYPE, pag
 
 
 async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
@@ -265,6 +276,7 @@ async def handle_tag_selection(update: Update, context: ContextTypes.DEFAULT_TYP
 
 
 async def goal_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
@@ -281,6 +293,7 @@ async def goal_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     result = await handle_special_buttons(update, context)
     if result is not None:
         return result
@@ -302,6 +315,7 @@ async def bio_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def photo_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     if not update.message.photo:
         await update.message.reply_text(NOT_PHOTO_MESSAGE)
         return PHOTO
@@ -325,11 +339,13 @@ async def photo_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def skip_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     context.user_data[FIELD_REGISTRATION][USER_PHOTO_FIELD] = None
     return await finish_registration(update, context)
 
 
 async def finish_registration(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     registration_data = context.user_data[FIELD_REGISTRATION]
     save_user(registration_data)
 
@@ -353,6 +369,7 @@ async def finish_registration(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
     user_id = update.effective_user.id
     is_registered = bool(get_user_by_id(user_id))
     reply_markup = get_main_keyboard(is_registered)

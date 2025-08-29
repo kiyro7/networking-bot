@@ -1,3 +1,4 @@
-LIKE_FROM_ID_FIELD = "from_id"
-LIKE_TO_ID_FIELD = "to_id"
-LIKES_TIMESTAMP_FIELD = "timestamp"
+LIKE_FIRST_ID = "first_id"
+LIKE_SECOND_ID = "second_id"
+LIKE_FIRST_DECISION = "first_decision"
+LIKE_SECOND_DECISION = "second_decision"
