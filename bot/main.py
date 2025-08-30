@@ -197,7 +197,7 @@ def get_users_count(request: Request):
     if "application/json" in accept_header:
         return JSONResponse(content=users_stat)
 
-    json_data = json.dumps(users_stat)
+    json_data = json.dumps({"users count": users_stat})
     return HTMLResponse(content=get_html_text("users count", json_data))
 
 
