@@ -226,20 +226,22 @@ def import_data_from_files():
         with open(USERS_BACKUP_FILE, "r", encoding="utf-8") as f:
             users = json.load(f)
 
-            # Очистка существующих лайков
-            users_collection.delete_many({})
-            print("🗑️ Предыдущие пользователи удалены")
+            if users:
+                # Очистка существующих лайков
+                users_collection.delete_many({})
+                print("🗑️ Предыдущие пользователи удалены")
 
-            for user in users:
-                save_user(user)
-        print(f"✅ Импортировано пользователей: {len(users)}")
+                for user in users:
+                    save_user(user)
+                print(f"✅ Импортировано пользователей: {len(users)}")
 
     # Загрузка лайков
     if os.path.exists(LIKES_DUMP_FILE):
         with open(LIKES_DUMP_FILE, "r", encoding="utf-8") as f:
             likes = json.load(f)
-            save_likes(likes)
-        print(f"✅ Импортировано лайков: {len(likes)}")
+            if likes:
+                save_likes(likes)
+                print(f"✅ Импортировано лайков: {len(likes)}")
 
     if os.path.exists(TAGS_STAT_DUMP_FILE):
         with open(TAGS_STAT_DUMP_FILE, "r", encoding="utf-8") as f:
