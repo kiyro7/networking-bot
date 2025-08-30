@@ -327,3 +327,17 @@ def get_likes_for_user(user_id):
     })
 
     return list(likes_received)
+
+
+async def sync_username(user_id: int, bot):
+    """Проверяет и обновляет username пользователя в базе, если он изменился."""
+    chat = await bot.get_chat(user_id)
+    current_username = chat.username
+    user = users_collection.find_one({USER_ID_FIELD: user_id})
+    if user:
+        stored_username = user.get(USER_USERNAME_FIELD)
+        if stored_username != current_username:
+            users_collection.update_one(
+                {USER_ID_FIELD: user_id},
+                {"$set": {USER_USERNAME_FIELD: current_username}}
+            )

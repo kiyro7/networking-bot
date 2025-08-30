@@ -202,6 +202,7 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
         return ConversationHandler.END
 
     target_id = users[index]
+    await sync_username(target_id, context.bot)
     user_data = get_user_by_id(target_id)
     if not user_data:
         context.user_data[FIELD_MUTUAL_LIKES_INDEX] += 1
