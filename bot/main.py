@@ -228,3 +228,20 @@ def get_users_stat(request: Request):
 
     json_data = json.dumps(users_stat)
     return HTMLResponse(content=get_html_text("users stats", json_data))
+
+
+@app.get("/del_user/{user_id}", response_class=HTMLResponse)
+def delete_user_endpoint(request: Request, user_id: int):
+    result = delete_user_by_id(user_id)
+
+    if result is True:
+        message = {"status": "success", "message": f"Пользователь {user_id} удалён"}
+    else:
+        message = {"status": "error", "message": str(result)}
+
+    # Возвращаем JSON или HTML в зависимости от заголовка
+    accept_header = request.headers.get("accept", "")
+    if "application/json" in accept_header:
+        return JSONResponse(content=message)
+
+    return HTMLResponse(content=get_html_text("delete user", json.dumps(message, ensure_ascii=False)))
