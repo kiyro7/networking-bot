@@ -344,10 +344,14 @@ async def sync_username(user_id: int, bot):
 
 
 def delete_user_by_id(user_id: int):
-    """Удаляет пользователя и все связанные с ним лайки. Возвращает True или ошибку."""
+    """Удаляет пользователя и все связанные с ним лайки.
+    Возвращает True, 'Юзер не найден' или текст ошибки.
+    """
     try:
-        # Удаляем пользователя
-        users_collection.delete_one({USER_ID_FIELD: user_id})
+        result = users_collection.delete_one({USER_ID_FIELD: user_id})
+
+        if result.deleted_count == 0:
+            return "Юзер не найден"
 
         # Удаляем лайки
         likes_collection.delete_many({
