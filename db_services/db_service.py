@@ -341,3 +341,22 @@ async def sync_username(user_id: int, bot):
                 {USER_ID_FIELD: user_id},
                 {"$set": {USER_USERNAME_FIELD: current_username}}
             )
+
+
+def delete_user_by_id(user_id: int):
+    """Удаляет пользователя и все связанные с ним лайки. Возвращает True или ошибку."""
+    try:
+        # Удаляем пользователя
+        users_collection.delete_one({USER_ID_FIELD: user_id})
+
+        # Удаляем лайки
+        likes_collection.delete_many({
+            "$or": [
+                {LIKE_FIRST_ID: user_id},
+                {LIKE_SECOND_ID: user_id}
+            ]
+        })
+
+        return True
+    except Exception as e:
+        return str(e)
