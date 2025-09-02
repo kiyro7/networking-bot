@@ -73,30 +73,48 @@ def read_tags():
 
 def save_like(from_user_id, to_user_id, decision) -> bool:
     """ возвращает true если случился метч """
-    first_existing_like = likes_collection.find_one({LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id})
-    second_existing_like = likes_collection.find_one({LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id})
+    now = datetime.utcnow().isoformat()
+
+    first_existing_like = likes_collection.find_one(
+        {LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id}
+    )
+    second_existing_like = likes_collection.find_one(
+        {LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id}
+    )
 
     if not first_existing_like and not second_existing_like:
         likes_collection.insert_one({
             LIKE_FIRST_ID: from_user_id,
             LIKE_SECOND_ID: to_user_id,
             LIKE_FIRST_DECISION: decision,
-            LIKE_SECOND_DECISION: None
+            LIKE_SECOND_DECISION: None,
+            LAST_REACTION_TIME: now
         })
         return False
     else:
         if first_existing_like:
             likes_collection.update_one(
                 {LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id},
-                {"$set": {LIKE_FIRST_DECISION: decision}}
+                {"$set": {
+                    LIKE_FIRST_DECISION: decision,
+                    LAST_REACTION_TIME: now
+                }}
             )
-            updated_like = likes_collection.find_one({LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id})
+            updated_like = likes_collection.find_one(
+                {LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id}
+            )
         else:
             likes_collection.update_one(
                 {LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id},
-                {"$set": {LIKE_SECOND_DECISION: decision}}
+                {"$set": {
+                    LIKE_SECOND_DECISION: decision,
+                    LAST_REACTION_TIME: now
+                }}
             )
-            updated_like = likes_collection.find_one({LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id})
+            updated_like = likes_collection.find_one(
+                {LIKE_FIRST_ID: to_user_id, LIKE_SECOND_ID: from_user_id}
+            )
+
         return updated_like[LIKE_FIRST_DECISION] and updated_like[LIKE_SECOND_DECISION]
 
 
@@ -107,7 +125,6 @@ def remove_like(from_user_id, to_user_id):
     - убирает to_user_id из liked_ids в users_matches_likes_count_collection
     - если был матч, удаляет друг друга из matches_ids
     """
-    # ищем лайк
     like_doc = likes_collection.find_one({
         "$or": [
             {LIKE_FIRST_ID: from_user_id, LIKE_SECOND_ID: to_user_id},
@@ -118,16 +135,24 @@ def remove_like(from_user_id, to_user_id):
     if not like_doc:
         return False  # нечего удалять
 
+    now = datetime.utcnow().isoformat()
+
     # обнуляем решение текущего пользователя
     if like_doc[LIKE_FIRST_ID] == from_user_id:
         likes_collection.update_one(
             {"_id": like_doc["_id"]},
-            {"$set": {LIKE_FIRST_DECISION: None}}
+            {"$set": {
+                LIKE_FIRST_DECISION: None,
+                LAST_REACTION_TIME: now
+            }}
         )
     else:
         likes_collection.update_one(
             {"_id": like_doc["_id"]},
-            {"$set": {LIKE_SECOND_DECISION: None}}
+            {"$set": {
+                LIKE_SECOND_DECISION: None,
+                LAST_REACTION_TIME: now
+            }}
         )
 
     # убираем из liked_ids
@@ -137,7 +162,7 @@ def remove_like(from_user_id, to_user_id):
     )
 
     # если был матч → удаляем у обоих
-    if (like_doc.get(LIKE_FIRST_DECISION) and like_doc.get(LIKE_SECOND_DECISION)):
+    if like_doc.get(LIKE_FIRST_DECISION) and like_doc.get(LIKE_SECOND_DECISION):
         users_stat_collection.update_one(
             {"user_id": from_user_id},
             {"$pull": {"matches_ids": to_user_id}}

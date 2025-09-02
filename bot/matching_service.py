@@ -22,22 +22,24 @@ SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
 
 
 def get_sorted_profiles_for_user(current_user):
-    """ возвращаем список юзеров вида:
-    - которые лайкнули нашего юзера
-    - которых юзер не видел или видел давно
-    - все остальные"""
+    """Возвращаем список юзеров вида:
+    - сначала те, кто лайкнул нашего юзера (новые сверху)
+    - затем все остальные (новые сверху)
+    """
     all_users = get_all_users()
     current_user_id = current_user[USER_ID_FIELD]
     mark_user_active_today(current_user_id)
 
     # Лайки, полученные текущим пользователем
     likes_received = get_likes_for_user(current_user_id)
-    liked_you_ids = {like[LIKE_FIRST_ID] if like[LIKE_FIRST_ID] != current_user_id else like[LIKE_SECOND_ID] for like in likes_received}
+    liked_you_ids = {
+        like[LIKE_FIRST_ID] if like[LIKE_FIRST_ID] != current_user_id else like[LIKE_SECOND_ID]
+        for like in likes_received
+    }
 
     shown_profiles = current_user.get(USER_VIEWED_PROFILES_FIELD, {})
 
     eligible_profiles = []
-    viewed_profiles = []
     for user in all_users:
         user_id = user[USER_ID_FIELD]
         if user_id == current_user_id:
@@ -46,18 +48,31 @@ def get_sorted_profiles_for_user(current_user):
         if last_viewed:
             last_time = datetime.fromisoformat(last_viewed)
             if datetime.utcnow() - last_time < timedelta(minutes=REPEAT_INTERVAL_MINUTES):
-                # viewed_profiles.append(user)
                 continue
         eligible_profiles.append(user)
+
+    # достаём last_reaction_time из лайков (если есть)
+    def get_last_reaction_time(uid):
+        like_doc = likes_collection.find_one({
+            "$or": [
+                {LIKE_FIRST_ID: uid, LIKE_SECOND_ID: current_user_id},
+                {LIKE_FIRST_ID: current_user_id, LIKE_SECOND_ID: uid},
+            ]
+        })
+        if like_doc and like_doc.get(LAST_REACTION_TIME):
+            try:
+                return datetime.fromisoformat(like_doc[LAST_REACTION_TIME])
+            except Exception:
+                return datetime.min
+        return datetime.min  # если нет данных — считаем очень старым
 
     liked_you_profiles = [u for u in eligible_profiles if u[USER_ID_FIELD] in liked_you_ids]
     other_profiles = [u for u in eligible_profiles if u[USER_ID_FIELD] not in liked_you_ids]
 
-    random.shuffle(liked_you_profiles)
-    random.shuffle(other_profiles)
-    # random.shuffle(viewed_profiles)
+    # сортируем от новых к старым
+    liked_you_profiles.sort(key=lambda u: get_last_reaction_time(u[USER_ID_FIELD]), reverse=True)
+    other_profiles.sort(key=lambda u: get_last_reaction_time(u[USER_ID_FIELD]), reverse=True)
 
-    # return liked_you_profiles + other_profiles + viewed_profiles
     return liked_you_profiles + other_profiles
 
 
