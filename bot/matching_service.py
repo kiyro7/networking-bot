@@ -185,6 +185,7 @@ async def start_viewing_mutual_likes(update: Update, context: ContextTypes.DEFAU
     for like in mutual_likes:
         other_id = like[LIKE_FIRST_ID] if like[LIKE_SECOND_ID] == user_id else like[LIKE_SECOND_ID]
         other_ids.append(other_id)
+    other_ids = other_ids[::-1]
 
     context.user_data[FIELD_MUTUAL_LIKES_LIST] = other_ids
     context.user_data[FIELD_MUTUAL_LIKES_INDEX] = 0
