@@ -1,5 +1,5 @@
 from bot.bot_buttons import BTN_START_BOT, BTN_REGISTER_BOT
-from db_services import CHANNEL_URL, POLICY_URL
+from db_services.__init__ import CHANNEL_URL, POLICY_URL
 
 # начало
 START_MESSAGE = f"""Всё просто:
