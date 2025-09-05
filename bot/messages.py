@@ -1,14 +1,22 @@
+import os
+from dotenv import load_dotenv
+
+from bot.bot_buttons import BTN_START_BOT, BTN_REGISTER_BOT
+
+load_dotenv()
+
 # начало
-START_MESSAGE = """Всё просто:
+START_MESSAGE = f"""Всё просто:
 - заполняешь анкетку
 - лайкаешь кто понравился
 - смотришь метчи
 - идёшь общаться
 
-Для регистрации используй команду /register
-Если что-то сломалось, используй /start
+Для регистрации используй команду {BTN_REGISTER_BOT}
+Если что-то сломалось, используй {BTN_START_BOT}
+Канал с личными сообщениями - {os.getenv("CHANNEL_URL")}
 
-Продолжая использовать бота, бла бла бла, ты соглашаешься с Пользовательским соглашением (https://h1.nu/1aF69) (прикинь :D)
+Продолжая использовать бота, бла бла бла, ты соглашаешься с Пользовательским соглашением ({os.getenv("POLICY_URL")}) (прикинь :D)
 
 Удачи!"""
 
@@ -46,4 +54,4 @@ LIKE_MESSAGE = "Лайк отправлен!"
 BACK_TO_MENU_MASSAGE = "Ты вернулся в меню"
 NO_MORE_MUTUAL_LIKES_TO_SHOW_MESSAGE = "Нет новых взаимных симпатий"
 NOT_MATCHING_COMMAND_MESSAGE = "Пожалуйста, используй кнопки ниже"
-NEW_MATCH_NOTIFICATION_MESSAGE = "💅🤩🥳💅🤩🥳💅🤩🥳\n      У тебя новый метч!\n💅🤩🥳💅🤩🥳💅🤩🥳"
+NEW_MATCH_NOTIFICATION_MESSAGE = "🤩🥳🤩🥳🤩🥳🤩🥳\n     У тебя новый метч!\n🤩🥳🤩🥳🤩🥳🤩🥳"

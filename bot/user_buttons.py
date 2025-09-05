@@ -17,10 +17,10 @@ BTN_TAG_PREV = "⬅️Назад"
 
 # Кнопки matching сервиса
 BTN_FIND_PERSON = "🔍 Найти человека"
-BTN_LIKE_PERSON = "❤️ Лайк"
+BTN_LIKE_PERSON = "👍 Лайк"
 BTN_SKIP_PERSON = "⏭ Пропустить"
 BTN_BACK_FROM_MATCHING_SEARCH = "🔙 Назад"
-BTN_VIEW_MUTUAL_LIKES = "💞 Взаимные симпатии"
+BTN_VIEW_MUTUAL_LIKES = "🔄 Взаимные симпатии"
 BTN_VIEW_NEXT_MATCH = "⏭ Далее"
 BTN_BACK_TO_MENU = "🔙 В меню"
 
