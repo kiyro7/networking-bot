@@ -1,6 +1,5 @@
-import os
-
 from bot.bot_buttons import BTN_START_BOT, BTN_REGISTER_BOT
+from db_services import CHANNEL_URL, POLICY_URL
 
 # начало
 START_MESSAGE = f"""Всё просто:
@@ -11,9 +10,9 @@ START_MESSAGE = f"""Всё просто:
 
 Для регистрации используй команду {BTN_REGISTER_BOT}
 Если что-то сломалось, используй {BTN_START_BOT}
-Канал с личными сообщениями - {os.getenv("CHANNEL_URL")}
+Канал с личными сообщениями - {CHANNEL_URL}
 
-Продолжая использовать бота, бла бла бла, ты соглашаешься с Пользовательским соглашением ({os.getenv("POLICY_URL")}) (прикинь :D)
+Продолжая использовать бота, бла бла бла, ты соглашаешься с пользовательским соглашением ({POLICY_URL}) (прикинь :D)
 
 Удачи!"""
 

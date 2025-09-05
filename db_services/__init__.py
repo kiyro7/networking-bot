@@ -6,6 +6,8 @@ from db_services.mongo_collections import *
 
 load_dotenv()
 
+CHANNEL_URL, POLICY_URL = os.getenv("CHANNEL_URL"), os.getenv("POLICY_URL")
+
 _client = MongoClient(os.getenv("MONGO_URI"))
 _db = _client[os.getenv("MONGO_CLIENT")]
 
