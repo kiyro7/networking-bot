@@ -1,9 +1,6 @@
 import os
-from dotenv import load_dotenv
 
 from bot.bot_buttons import BTN_START_BOT, BTN_REGISTER_BOT
-
-load_dotenv()
 
 # начало
 START_MESSAGE = f"""Всё просто:
