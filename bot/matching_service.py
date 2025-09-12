@@ -22,15 +22,17 @@ SHOWING_PROFILE, VIEWING_MUTUALS = range(2)
 
 
 def get_sorted_profiles_for_user(current_user):
-    """Возвращаем список юзеров вида:
-    - сначала те, кто лайкнул нашего юзера (новые сверху)
-    - затем все остальные (новые сверху)
+    """
+    Возвращаем список юзеров вида:
+    1. сначала те, кого наш юзер ещё не видел (новые сверху)
+    2. затем те, кто лайкнул нашего юзера (новые сверху)
+    3. после все остальные (новые сверху)
     """
     all_users = get_all_users()
     current_user_id = current_user[USER_ID_FIELD]
     mark_user_active_today(current_user_id)
 
-    # Лайки, полученные текущим пользователем
+    # лайки, полученные текущим пользователем
     likes_received = get_likes_for_user(current_user_id)
     liked_you_ids = {
         like[LIKE_FIRST_ID] if like[LIKE_FIRST_ID] != current_user_id else like[LIKE_SECOND_ID]
@@ -64,16 +66,29 @@ def get_sorted_profiles_for_user(current_user):
                 return datetime.fromisoformat(like_doc[LAST_REACTION_TIME])
             except Exception:
                 return datetime.min
-        return datetime.min  # если нет данных — считаем очень старым
+        return datetime.min
 
-    liked_you_profiles = [u for u in eligible_profiles if u[USER_ID_FIELD] in liked_you_ids]
-    other_profiles = [u for u in eligible_profiles if u[USER_ID_FIELD] not in liked_you_ids]
+    # новые (никогда не были просмотрены)
+    new_profiles = [u for u in eligible_profiles if str(u[USER_ID_FIELD]) not in shown_profiles]
 
-    # сортируем от новых к старым
+    # лайкнувшие (из уже виденных или новых)
+    liked_you_profiles = [
+        u for u in eligible_profiles
+        if u[USER_ID_FIELD] in liked_you_ids and str(u[USER_ID_FIELD]) in shown_profiles
+    ]
+
+    # остальные
+    other_profiles = [
+        u for u in eligible_profiles
+        if u[USER_ID_FIELD] not in liked_you_ids and str(u[USER_ID_FIELD]) in shown_profiles
+    ]
+
+    # сортировки
+    new_profiles.sort(key=lambda u: u.get("created_at", datetime.min), reverse=True)  # предполагается поле created_at
     liked_you_profiles.sort(key=lambda u: get_last_reaction_time(u[USER_ID_FIELD]), reverse=True)
     other_profiles.sort(key=lambda u: get_last_reaction_time(u[USER_ID_FIELD]), reverse=True)
 
-    return liked_you_profiles + other_profiles
+    return new_profiles + liked_you_profiles + other_profiles
 
 
 def update_profile_view_timestamp(viewer_id, viewed_id):
