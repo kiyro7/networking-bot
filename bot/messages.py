@@ -1,4 +1,5 @@
 from bot.bot_buttons import BTN_START_BOT, BTN_REGISTER_BOT
+from bot.user_buttons import BTN_VIEW_MUTUAL_LIKES
 from db_services.__init__ import CHANNEL_URL, POLICY_URL
 
 # начало
@@ -50,4 +51,4 @@ LIKE_MESSAGE = "Лайк отправлен!"
 BACK_TO_MENU_MASSAGE = "Ты вернулся в меню"
 NO_MORE_MUTUAL_LIKES_TO_SHOW_MESSAGE = "Нет новых взаимных симпатий"
 NOT_MATCHING_COMMAND_MESSAGE = "Пожалуйста, используй кнопки ниже"
-NEW_MATCH_NOTIFICATION_MESSAGE = "🤩🥳🤩🥳🤩🥳🤩🥳\n     У тебя новый метч!\n🤩🥳🤩🥳🤩🥳🤩🥳"
+NEW_MATCH_NOTIFICATION_MESSAGE = f"🤩🥳🤩🥳🤩🥳🤩🥳\n     У тебя новый метч!\n🤩🥳🤩🥳🤩🥳🤩🥳\nИспользуй кнопку {BTN_VIEW_MUTUAL_LIKES}, чтобы посмотреть свои метчи"
