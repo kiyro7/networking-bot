@@ -262,6 +262,12 @@ async def show_next_mutual_like(update: Update, context: ContextTypes.DEFAULT_TY
         else:
             await update.message.reply_text(text, reply_markup=keyboard)
 
+    question = random.choice(ICEBREAKING_QUESTIONS)
+    await context.bot.send_message(
+        chat_id=update.effective_user.id,
+        text=f"{MATCH_QUESTION_MESSAGE}{question}"
+    )
+
     return VIEWING_MUTUALS
 
 
