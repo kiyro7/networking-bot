@@ -16,7 +16,7 @@ TAGS_PER_PAGE = 10
 ALL_SPECIAL_BUTTONS = get_all_buttons()
 MIN_AGE, MAX_AGE = 1, 100
 
-MAX_TEXT_LENGTH = 400  # Максимальное количество символов для текстовых полей
+MAX_TEXT_LENGTH = 2000  # Максимальное количество символов для текстовых полей
 MAX_PHOTO_MB = 2       # Максимальный размер фото в мегабайтах
 
 # START_IMAGE_PATH = "src/img/start_image.png"
