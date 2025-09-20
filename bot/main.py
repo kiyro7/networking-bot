@@ -208,9 +208,7 @@ def get_users_count(request: Request):
 @app.get("/users_daily", response_class=HTMLResponse)
 def get_users_daily_stat(request: Request):
     accept_header = request.headers.get("accept", "")
-    # users_stat = get_daily_user_count(datetime.utcnow().strftime("%Y-%m-%d"))
     users_stat = get_all_daily_history()
-    print(users_stat)
     for item in users_stat:
         item["updated_at"] = item["updated_at"].isoformat()
 
@@ -355,10 +353,22 @@ async def disable_reminder_callback(update, context):
     user_id = update.effective_user.id
     add_user_to_disabled_broadcast(user_id)
     await update.callback_query.answer("Вы больше не будете получать напоминания ✅")
-    await update.callback_query.edit_message_reply_markup(reply_markup=get_main_keyboard(True, False))
 
 
 async def thanks_reminder_callback(update, context):
     await update.callback_query.answer("🙏")
-    await update.callback_query.edit_message_reply_markup(reply_markup=get_main_keyboard(True, False))
     await update.effective_chat.send_message("✨ Всегда пожалуйста!")
+
+
+@app.get("/users_reminder_off", response_class=HTMLResponse)
+def get_disabled_reminders(request: Request):
+    accept_header = request.headers.get("accept", "")
+
+    # Получаем список юзеров
+    disabled_users = list(get_disabled_broadcast_users())
+
+    if "application/json" in accept_header:
+        return JSONResponse(content=disabled_users)
+
+    json_data = json.dumps(disabled_users, ensure_ascii=False, indent=4)
+    return HTMLResponse(content=get_html_text("disabled reminders", json_data))
