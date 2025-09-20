@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from telegram.ext import ContextTypes, filters
 from telegram.error import Forbidden
+from telegram import InlineKeyboardMarkup, InlineKeyboardButton
 
 from db_services.db_service import *
 from bot.bot import *
@@ -100,12 +101,14 @@ async def start_bot():
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_START_BOT, start))
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
+    telegram_app.add_handler(ProtectedAuthenticationCallbackQueryHandler(disable_reminder_callback, pattern="^disable_broadcast$"))
+    telegram_app.add_handler(ProtectedAuthenticationCallbackQueryHandler(thanks_reminder_callback, pattern="^thanks_broadcast$"))
 
-    scheduler = AsyncIOScheduler()
-    scheduler.add_job(count_tag_popularity, "interval", hours=1)
-    scheduler.add_job(get_and_write_users_count, "interval", minutes=20)
-    scheduler.add_job(finalize_daily_user_count, "cron", args=[datetime.utcnow().strftime("%Y-%m-%d")], minute=5)  # раз в час
-    # scheduler.add_job(finalize_daily_user_count, "interval", args=[datetime.utcnow().strftime("%Y-%m-%d")], seconds=20)
+    scheduler = AsyncIOScheduler(timezone="Europe/Moscow")
+    scheduler.add_job(count_tag_popularity, "interval", hours=24)  # каждые 24 часа
+    scheduler.add_job(get_and_write_users_count, "interval", minutes=20)  # каждые 20 секунд
+    scheduler.add_job(finalize_daily_user_count, "cron", args=[datetime.utcnow().strftime("%Y-%m-%d")], minute=5)  # раз в день в 00:05
+    scheduler.add_job(send_weekly_message, "cron", day_of_week="mon", hour=21, minute=21)  # каждый понедельник в 21:21
     scheduler.start()
 
     # запуск в фоне
@@ -321,3 +324,41 @@ async def broadcast_message(
         return JSONResponse(content=result)
 
     return HTMLResponse(content=get_html_text("broadcast result", json.dumps(result, ensure_ascii=False)))
+
+
+async def send_weekly_message():
+    """Отправка еженедельного сообщения всем пользователям (кроме отказавшихcя)."""
+    all_users = get_all_users()
+    all_ids = {u[USER_ID_FIELD] for u in all_users}
+
+    disabled_ids = get_disabled_broadcast_users()
+    final_ids = all_ids - disabled_ids
+
+    keyboard = InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton("🙏 Спасибо", callback_data="thanks_broadcast"),
+            InlineKeyboardButton("🚫 Отключить напоминания", callback_data="disable_broadcast")
+        ]
+    ])
+
+    for uid in final_ids:
+        try:
+            await telegram_app.bot.send_message(chat_id=uid, text=REMINDER_MESSAGE, reply_markup=keyboard)
+            await asyncio.sleep(0.05)  # чтобы не словить бан от телеги за спам
+        except Forbidden:
+            print(f"⚠️ Нет диалога с пользователем {uid}")
+        except Exception as e:
+            print(f"❌ Ошибка отправки {uid}: {e}")
+
+
+async def disable_reminder_callback(update, context):
+    user_id = update.effective_user.id
+    add_user_to_disabled_broadcast(user_id)
+    await update.callback_query.answer("Вы больше не будете получать напоминания ✅")
+    await update.callback_query.edit_message_reply_markup(reply_markup=get_main_keyboard(True, False))
+
+
+async def thanks_reminder_callback(update, context):
+    await update.callback_query.answer("🙏")
+    await update.callback_query.edit_message_reply_markup(reply_markup=get_main_keyboard(True, False))
+    await update.effective_chat.send_message("✨ Всегда пожалуйста!")

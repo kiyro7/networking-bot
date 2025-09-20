@@ -19,8 +19,6 @@ MIN_AGE, MAX_AGE = 1, 100
 MAX_TEXT_LENGTH = 2000  # Максимальное количество символов для текстовых полей
 MAX_PHOTO_MB = 2       # Максимальный размер фото в мегабайтах
 
-# START_IMAGE_PATH = "src/img/start_image.png"
-
 
 def is_text_too_long(text: str) -> bool:
     return len(text) > MAX_TEXT_LENGTH

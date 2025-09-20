@@ -2,8 +2,7 @@ import json
 import os
 from datetime import datetime
 
-from . import users_collection, tags_collection, likes_collection, tags_statistics_collection, \
-    users_count_collection, daily_users_collection, users_stat_collection
+from . import *
 from document_schemas.user_schema import *
 from document_schemas.tags_schema import *
 from document_schemas.likes_schema import *
@@ -213,6 +212,7 @@ def export_data_to_files():
     users_stats = list(users_count_collection.find({}, {"_id": 0}))
     daily_users = list(daily_users_collection.find({}, {"_id": 0}))
     users_stat = list(users_stat_collection.find({}, {"_id": 0}))
+    no_reminder_users = list(users_no_reminder_collection.find({}, {"_id": 0}))
     for item in daily_users:
         item["updated_at"] = item["updated_at"].isoformat()
     for item in users_stat:
@@ -235,6 +235,9 @@ def export_data_to_files():
 
     with open(USERS_STAT_DUMP_FILE, "w+", encoding="utf-8") as f:
         json.dump(users_stat, f, ensure_ascii=False, indent=4)
+
+    with open(USERS_NO_REMINDER_DUMP_FILE, "w+", encoding="utf-8") as f:
+        json.dump(no_reminder_users, f, ensure_ascii=False, indent=4)
     print("✅ Данные успешно сохранены в файлы")
 
 
@@ -303,6 +306,14 @@ def import_data_from_files():
                 users_stat_collection.delete_many({})
                 users_stat_collection.insert_many(data)
         print(f"✅ Импортировано статистики лайков/матчей: {len(data)}")
+
+    if os.path.exists(USERS_NO_REMINDER_DUMP_FILE):
+        with open(USERS_NO_REMINDER_DUMP_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if data:
+                users_no_reminder_collection.delete_many({})
+                users_no_reminder_collection.insert_many(data)
+        print(f"✅ Импортировано пользователей отключивших напоминание: {len(data)}")
 
 
 def get_mutual_likes_for_user(user_id):
@@ -389,3 +400,23 @@ def delete_user_by_id(user_id: int):
         return True
     except Exception as e:
         return str(e)
+
+
+def add_user_to_disabled_broadcast(user_id: int):
+    """Добавляет пользователя в коллекцию отключивших рассылку"""
+    users_no_reminder_collection.update_one(
+        {"user_id": user_id},
+        {"$set": {"user_id": user_id}},
+        upsert=True
+    )
+
+
+def remove_user_from_disabled_broadcast(user_id: int):
+    """Удаляет пользователя из коллекции отключивших рассылку"""
+    users_no_reminder_collection.delete_one({"user_id": user_id})
+
+
+def get_disabled_broadcast_users() -> set[int]:
+    """Возвращает множество user_id, отключивших рассылку"""
+    users = users_no_reminder_collection.find({}, {"_id": 0, "user_id": 1})
+    return {u["user_id"] for u in users}
