@@ -1,6 +1,6 @@
 import os
 import asyncio
-from telegram import Update
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 
 from bot.registration_service import *
@@ -19,8 +19,8 @@ async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
         return
     like_count = get_like_count_for_user(user_id)
-    reply_markup = get_main_keyboard(user_registered=True)
-    await update.message.reply_text(f"Профиль\n❤️ Вас лайкнули: {like_count}", reply_markup=reply_markup)
+    reply_markup = get_main_keyboard(user_registered=True, user_views_profile=True)
+    await update.message.reply_text(f"Профиль\n❤️ Вас лайкнули: {like_count} человек", reply_markup=reply_markup)
 
 
 async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -63,6 +63,22 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
         return await start_viewing_mutual_likes(update, context)
     elif text == BTN_FIND_PERSON:
         return await start_matching(update, context)
+    elif text == BTN_RETURN_MAIN_MENU:
+        await update.message.reply_text(
+            "Вы вернулись в главное меню",
+            reply_markup=get_main_keyboard(user_registered=True)
+        )
+    elif text == BTN_DELETE_PROFILE:
+        keyboard = InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton("✅ Да, удалить", callback_data="confirm_delete_profile"),
+                InlineKeyboardButton("❌ Отмена", callback_data="cancel_delete_profile")
+            ]
+        ])
+        await update.message.reply_text(
+            "Вы уверены, что хотите удалить свой профиль? Это действие нельзя отменить.",
+            reply_markup=keyboard
+        )
     else:
         user_id = update.effective_user.id
         user_data = get_user_by_id(user_id)

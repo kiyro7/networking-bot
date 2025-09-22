@@ -98,6 +98,8 @@ async def start_bot():
     telegram_app.add_handler(registration_handler)
     telegram_app.add_handler(matching_handler)
     telegram_app.add_handler(mutual_likes_handler)
+    telegram_app.add_handler(ProtectedAuthenticationCallbackQueryHandler(confirm_delete_profile_callback, pattern="^confirm_delete_profile$"))
+    telegram_app.add_handler(ProtectedAuthenticationCallbackQueryHandler(cancel_delete_profile_callback, pattern="^cancel_delete_profile$"))
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_START_BOT, start))
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
@@ -372,3 +374,19 @@ def get_disabled_reminders(request: Request):
 
     json_data = json.dumps(disabled_users, ensure_ascii=False, indent=4)
     return HTMLResponse(content=get_html_text("disabled reminders", json_data))
+
+
+async def confirm_delete_profile_callback(update, context):
+    user_id = update.effective_user.id
+    result = delete_user_by_id(user_id)
+    if result is True:
+        await update.callback_query.answer("Ваш профиль удален ✅")
+        await update.callback_query.edit_message_text("Ваш профиль был удален. До свидания!")
+    else:
+        await update.callback_query.answer("Ошибка при удалении профиля ❌")
+        await update.callback_query.edit_message_text(f"Не удалось удалить профиль: {result}")
+
+
+async def cancel_delete_profile_callback(update, context):
+    await update.callback_query.answer("Удаление отменено ❌")
+    await update.callback_query.edit_message_text("Удаление профиля отменено.")
