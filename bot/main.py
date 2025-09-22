@@ -380,22 +380,13 @@ async def confirm_delete_profile_callback(update, context):
     user_id = update.effective_user.id
     result = delete_user_by_id(user_id)
     if result is True:
-        await update.callback_query.answer("Ваш профиль удален ✅")
-        await update.callback_query.edit_message_text(
-            "Ваш профиль был удален. До свидания!",
-            reply_markup=get_main_keyboard(user_registered=False)  # Обновляем клавиатуру
-        )
+        await update.callback_query.answer("Ваш профиль удален ✅", reply_markup=get_main_keyboard(user_registered=True))
+        await update.callback_query.edit_message_text("Ваш профиль был удален. До свидания!")
     else:
-        await update.callback_query.answer("Ошибка при удалении профиля ❌")
-        await update.callback_query.edit_message_text(
-            f"Не удалось удалить профиль: {result}",
-            reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
-        )
+        await update.callback_query.answer("Ошибка при удалении профиля ❌", reply_markup=get_main_keyboard(user_registered=True))
+        await update.callback_query.edit_message_text(f"Не удалось удалить профиль: {result}")
 
 
 async def cancel_delete_profile_callback(update, context):
-    await update.callback_query.answer("Удаление отменено ❌")
-    await update.callback_query.edit_message_text(
-        "Удаление профиля отменено.",
-        reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
-    )
+    await update.callback_query.answer("Удаление отменено ❌", reply_markup=get_main_keyboard(user_registered=True))
+    await update.callback_query.edit_message_text()
