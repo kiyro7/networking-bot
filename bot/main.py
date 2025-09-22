@@ -392,6 +392,8 @@ async def confirm_delete_profile_callback(update, context):
             reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
         )
 
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)
+
 
 async def cancel_delete_profile_callback(update, context):
     await update.callback_query.answer("Удаление отменено ❌")
@@ -399,3 +401,4 @@ async def cancel_delete_profile_callback(update, context):
         "Удаление профиля отменено.",
         reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
     )
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)
