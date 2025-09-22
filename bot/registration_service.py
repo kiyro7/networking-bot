@@ -36,7 +36,7 @@ def get_user_profile_text(user_data):
     return "\n".join(parts)
 
 
-def get_main_keyboard(user_registered: bool, user_views_form: bool = False) -> ReplyKeyboardMarkup:
+def get_main_keyboard(user_registered: bool, user_views_form: bool = False, user_views_profile: bool = False) -> ReplyKeyboardMarkup:
     buttons = []
     if not user_registered:
         buttons.append([KeyboardButton(BTN_START)])
@@ -44,6 +44,9 @@ def get_main_keyboard(user_registered: bool, user_views_form: bool = False) -> R
     elif user_views_form:
         buttons.append([KeyboardButton(BTN_REDO_FORM)])
         buttons.append([KeyboardButton(BTN_RETURN_FROM_FORM)])
+    elif user_views_profile:
+        buttons.append([KeyboardButton(BTN_DELETE_PROFILE)])
+        buttons.append([KeyboardButton(BTN_RETURN_MAIN_MENU)])
     else:
         buttons.append([KeyboardButton(BTN_PROFILE), KeyboardButton(BTN_MY_FORM)])
         buttons.append([KeyboardButton(BTN_FIND_PERSON), KeyboardButton(BTN_VIEW_MUTUAL_LIKES)])

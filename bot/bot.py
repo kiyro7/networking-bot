@@ -1,6 +1,6 @@
 import os
 import asyncio
-from telegram import Update
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 
 from bot.registration_service import *
@@ -11,7 +11,7 @@ from db_services.db_service import *
 from db_services.db_statistics import mark_user_active_today
 
 
-async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE, returned_from_form_view: bool = False):
     user_id = update.effective_user.id
     mark_user_active_today(user_id)
     user_data = get_user_by_id(user_id)
@@ -19,8 +19,11 @@ async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(UNREGISTERED_USER_MESSAGE)
         return
     like_count = get_like_count_for_user(user_id)
-    reply_markup = get_main_keyboard(user_registered=True)
-    await update.message.reply_text(f"Профиль\n❤️ Вас лайкнули: {like_count}", reply_markup=reply_markup)
+    if not returned_from_form_view:
+        reply_markup = get_main_keyboard(user_registered=True, user_views_profile=True)
+    else:
+        reply_markup = get_main_keyboard(user_registered=True)
+    await update.message.reply_text(f"Профиль\n❤️ Вас лайкнули: {like_count} человек", reply_markup=reply_markup)
 
 
 async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -46,7 +49,7 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
     elif text == BTN_REDO_FORM:
         return await register(update, context)
     elif text == BTN_RETURN_FROM_FORM:
-        return await profile(update, context)
+        return await profile(update, context, returned_from_form_view=True)
     elif text == BTN_PROFILE:
         return await profile(update, context)
     elif text == BTN_CANCEL:
@@ -63,6 +66,22 @@ async def handle_text_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE
         return await start_viewing_mutual_likes(update, context)
     elif text == BTN_FIND_PERSON:
         return await start_matching(update, context)
+    elif text == BTN_RETURN_MAIN_MENU:
+        await update.message.reply_text(
+            "Вы вернулись в главное меню",
+            reply_markup=get_main_keyboard(user_registered=True)
+        )
+    elif text == BTN_DELETE_PROFILE:
+        keyboard = InlineKeyboardMarkup([
+            [
+                InlineKeyboardButton("✅ Да, удалить", callback_data="confirm_delete_profile"),
+                InlineKeyboardButton("❌ Отмена", callback_data="cancel_delete_profile")
+            ]
+        ])
+        await update.message.reply_text(
+            "Вы уверены, что хотите удалить свой профиль? Это действие нельзя отменить.",
+            reply_markup=keyboard
+        )
     else:
         user_id = update.effective_user.id
         user_data = get_user_by_id(user_id)
