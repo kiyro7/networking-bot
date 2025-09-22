@@ -355,11 +355,13 @@ async def disable_reminder_callback(update, context):
     user_id = update.effective_user.id
     add_user_to_disabled_broadcast(user_id)
     await update.callback_query.answer("Вы больше не будете получать напоминания ✅")
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки
 
 
 async def thanks_reminder_callback(update, context):
     await update.callback_query.answer("🙏")
     await update.effective_chat.send_message("✨ Всегда пожалуйста!")
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки
 
 
 @app.get("/users_reminder_off", response_class=HTMLResponse)
@@ -392,7 +394,7 @@ async def confirm_delete_profile_callback(update, context):
             reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
         )
 
-    await update.callback_query.edit_message_reply_markup(reply_markup=None)
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки
 
 
 async def cancel_delete_profile_callback(update, context):
@@ -401,4 +403,4 @@ async def cancel_delete_profile_callback(update, context):
         "Удаление профиля отменено.",
         reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
     )
-    await update.callback_query.edit_message_reply_markup(reply_markup=None)
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки
