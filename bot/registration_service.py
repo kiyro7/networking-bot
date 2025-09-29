@@ -378,3 +378,51 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(REGISTRATION_CANCELED_MESSAGE, reply_markup=reply_markup)
     context.user_data.pop(FIELD_CURRENT_STATE, None)
     return ConversationHandler.END
+
+
+async def custom_tags_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    mark_user_active_today(update.effective_user.id)
+    result = await handle_special_buttons(update, context)
+    if result is not None:
+        return result
+
+    if not update.message.text:  # если пользователь прислал не текст
+        await update.message.reply_text("⚠️ Введи теги текстом через запятую, либо выбери готовые кнопками.")
+        return TAGS
+
+    # Берем только первое сообщение текста для своих тегов
+    if context.user_data.get("custom_tags_entered", False):
+        await update.message.reply_text("⚠️ Свои теги можно ввести только один раз. Выбирай готовые из списка.")
+        return TAGS
+
+    user_input = update.message.text.strip()
+    if not user_input:
+        await update.message.reply_text("⚠️ Пустая строка. Введи хотя бы один тег или выбери кнопками.")
+        return TAGS
+
+    # Разбиваем по запятой, убираем пробелы
+    custom_tags = [tag.strip() for tag in user_input.split(",") if tag.strip()]
+    if not custom_tags:
+        await update.message.reply_text("⚠️ Не получилось распознать теги. Попробуй ещё раз.")
+        return TAGS
+
+    # Сохраняем кастомные теги
+    selected = context.user_data.get(FIELD_SELECTED_TAGS, [])
+    selected.extend(custom_tags)
+    context.user_data[FIELD_SELECTED_TAGS] = list(set(selected))  # убираем дубли
+    context.user_data["custom_tags_entered"] = True
+
+    await update.message.reply_text(
+        f"Добавлены твои теги: {', '.join(custom_tags)}.\nТеперь можешь выбрать ещё из списка или нажать 'Готово'."
+    )
+    return TAGS
+
+
+async def tags_text_received(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Сначала проверяем спецкнопки
+    result = await handle_special_buttons(update, context)
+    if result is not None:
+        return result
+
+    # Если это не спецкнопка — пробуем разобрать кастомные теги
+    return await custom_tags_received(update, context)
