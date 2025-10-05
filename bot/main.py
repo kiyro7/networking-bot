@@ -53,7 +53,7 @@ async def start_bot():
             ],
             TAGS: [
                 ProtectedUsernameCallbackQueryHandler(handle_tag_selection),
-                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons)
+                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, tags_text_received)
             ],
             GOAL: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
             BIO: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
