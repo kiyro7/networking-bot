@@ -53,7 +53,7 @@ async def start_bot():
             ],
             TAGS: [
                 ProtectedUsernameCallbackQueryHandler(handle_tag_selection),
-                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_special_buttons)
+                ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, tags_text_received)
             ],
             GOAL: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, goal_received)],
             BIO: [ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, bio_received)],
@@ -98,6 +98,8 @@ async def start_bot():
     telegram_app.add_handler(registration_handler)
     telegram_app.add_handler(matching_handler)
     telegram_app.add_handler(mutual_likes_handler)
+    telegram_app.add_handler(ProtectedAuthenticationCallbackQueryHandler(confirm_delete_profile_callback, pattern="^confirm_delete_profile$"))
+    telegram_app.add_handler(ProtectedAuthenticationCallbackQueryHandler(cancel_delete_profile_callback, pattern="^cancel_delete_profile$"))
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_START_BOT, start))
     telegram_app.add_handler(ProtectedUsernameCommandHandler(BTN_PROFILE_BOT, profile))
     telegram_app.add_handler(ProtectedUsernameMessageHandler(filters.TEXT & ~filters.COMMAND, handle_text_buttons))
@@ -353,11 +355,13 @@ async def disable_reminder_callback(update, context):
     user_id = update.effective_user.id
     add_user_to_disabled_broadcast(user_id)
     await update.callback_query.answer("Вы больше не будете получать напоминания ✅")
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки
 
 
 async def thanks_reminder_callback(update, context):
     await update.callback_query.answer("🙏")
     await update.effective_chat.send_message("✨ Всегда пожалуйста!")
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки
 
 
 @app.get("/users_reminder_off", response_class=HTMLResponse)
@@ -372,3 +376,31 @@ def get_disabled_reminders(request: Request):
 
     json_data = json.dumps(disabled_users, ensure_ascii=False, indent=4)
     return HTMLResponse(content=get_html_text("disabled reminders", json_data))
+
+
+async def confirm_delete_profile_callback(update, context):
+    user_id = update.effective_user.id
+    result = delete_user_by_id(user_id)
+    if result is True:
+        await update.callback_query.answer("Ваш профиль удален ✅")
+        await update.callback_query.message.reply_text(
+            "Ваш профиль был удален. До свидания!",
+            reply_markup=get_main_keyboard(user_registered=False)  # Обновляем клавиатуру
+        )
+    else:
+        await update.callback_query.answer("Ошибка при удалении профиля ❌")
+        await update.callback_query.message.reply_text(
+            f"Не удалось удалить профиль: {result}",
+            reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
+        )
+
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки
+
+
+async def cancel_delete_profile_callback(update, context):
+    await update.callback_query.answer("Удаление отменено ❌")
+    await update.callback_query.message.reply_text(
+        "Удаление профиля отменено.",
+        reply_markup=get_main_keyboard(user_registered=True)  # Обновляем клавиатуру
+    )
+    await update.callback_query.edit_message_reply_markup(reply_markup=None)  # удаляем инлайн кнопки

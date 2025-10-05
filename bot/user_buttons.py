@@ -9,6 +9,10 @@ BTN_CANCEL = "Отменить"
 BTN_SKIP = "Пропустить"
 BTN_BACK = "Назад"
 
+# кнопки профиля
+BTN_DELETE_PROFILE = "🗑️ Удалить профиль"
+BTN_RETURN_MAIN_MENU = "🏠 Главное меню"
+
 # Кнопки для тегов
 BTN_TAG_DONE = "✅   Завершить выбор"
 BTN_TAG_NEXT = "➡️Вперёд"
