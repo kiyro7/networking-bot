@@ -1,3 +1,6 @@
+# [**CLICK FOR ENG**](#description)
+
+
 # Описание
 Данный проект реализует функционал для знакомства пользователей бота между собой с целью создания новых полезных связей  
 В боте реализованы:
@@ -38,8 +41,6 @@
   - `docker exec -it networking-bot-mongo-1 mongosh`
   - `use tg_networking_bot`
   - `show collections`
-
-(- запуск тестов: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`)
 
 
 # Description
@@ -82,5 +83,3 @@ The bot provides:
   - `docker exec -it networking-bot-mongo-1 mongosh`
   - `use tg_networking_bot`
   - `show collections`
-
-(- Run tests: `docker exec -it networking-bot-bot-1 env PYTHONPATH=/app pytest -v`)
