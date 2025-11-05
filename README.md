@@ -7,6 +7,11 @@
 - еженедельные напоминания
 - просмотр статистики использования бота
 
+# Технологии
+- FastAPI
+- python-telegram-bot
+- MongoDB
+
 # Запуск
 `docker-compose up`
 
@@ -46,6 +51,10 @@ The bot provides:
 - Weekly reminders
 - Viewing bot usage statistics
 
+# Technologies
+- FastAPI
+- python-telegram-bot
+- MongoDB
 
 # Launch
 `docker-compose up`
